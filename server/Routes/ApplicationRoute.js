@@ -7,6 +7,7 @@ const Application = require("../Model/Application");
 const Job = require("../Model/Jobs");
 const Internship = require("../Model/Internship");
 const { requireUser, requireAdmin, verifyFirebaseToken, verifyAdminToken } = require("../Middleware/auth");
+const { sendApplicationSubmittedSms, sendApplicationStatusSms } = require("../Services/smsService");
 
 router.post("/", requireUser, async (req, res) => {
   try {
@@ -70,6 +71,18 @@ const user = {
       userId: req.user.uid,
       user,
     });
+
+    // SMS is best-effort: a gateway failure must never undo a saved application.
+    try {
+      await sendApplicationSubmittedSms({
+        phoneNumber: savedApplication.user?.phoneNumber,
+        applicantName: savedApplication.user?.name,
+        listingTitle: listing.title,
+        company: listing.company,
+      });
+    } catch (smsError) {
+      console.error("Application saved, but confirmation SMS failed:", smsError.message);
+    }
 
     return res.status(201).json(savedApplication);
   } catch (error) {
@@ -140,16 +153,43 @@ router.put("/:id", requireAdmin, async (req, res) => {
   }
 
   try {
-    const updatedApplication = await Application.findByIdAndUpdate(
-      req.params.id,
-      { $set: { status: action } },
-      { new: true, runValidators: true }
-    );
+    const application = await Application.findById(req.params.id);
 
-    if (!updatedApplication) {
+    if (!application) {
       return res.status(404).json({ error: "Application not found" });
     }
-    return res.status(200).json({ success: true, data: updatedApplication });
+
+    const previousStatus = application.status;
+    if (previousStatus === action) {
+      return res.status(200).json({ success: true, data: application, statusChanged: false });
+    }
+
+    application.status = action;
+    const updatedApplication = await application.save();
+
+    // Notify only after a real status change has been persisted.
+    try {
+      const applicant = updatedApplication.user || {};
+      const listingTitle = updatedApplication.listingId
+        ? await (updatedApplication.listingModel === "Job" ? Job : Internship)
+            .findById(updatedApplication.listingId)
+            .select("title")
+            .lean()
+            .then((listing) => listing?.title || updatedApplication.category || "the opportunity")
+        : updatedApplication.category || "the opportunity";
+
+      await sendApplicationStatusSms({
+        phoneNumber: applicant.phoneNumber,
+        applicantName: applicant.name,
+        listingTitle,
+        company: updatedApplication.company,
+        status: action,
+      });
+    } catch (smsError) {
+      console.error("Application status saved, but SMS failed:", smsError.message);
+    }
+
+    return res.status(200).json({ success: true, data: updatedApplication, statusChanged: true });
   } catch (error) {
     console.error("Unable to update application:", error);
     return res.status(500).json({ error: "Unable to update application" });
