@@ -32,6 +32,7 @@ async function sendTemplateSms({ templateId, phoneNumber, variables }) {
     MSG91_FLOW_URL,
     {
       template_id: templateId,
+      realTimeResponse: "1",
       recipients: [recipients],
     },
     {
