@@ -1,6 +1,7 @@
 const express = require("express");
 const mongoose = require("mongoose");
 const router = express.Router();
+const UserProfile = require("../Model/UserProfile");
 
 const Application = require("../Model/Application");
 const Job = require("../Model/Jobs");
@@ -38,13 +39,26 @@ router.post("/", requireUser, async (req, res) => {
       return res.status(409).json({ error: "You have already applied to this listing" });
     }
 
-    const user = {
-      uid: req.user.uid,
-      name: req.user.name || req.user.email || "InternArea User",
-      email: req.user.email || "",
-      photo: req.user.picture || "",
-      phoneNumber: req.user.phoneNumber || "",
-    };
+    // const user = {
+    //   uid: req.user.uid,
+    //   name: req.user.name || req.user.email || "InternArea User",
+    //   email: req.user.email || "",
+    //   photo: req.user.picture || "",
+    //   phoneNumber: req.user.phoneNumber || "",
+    // };
+
+    const userProfile = await UserProfile.findOne({
+  uid: req.user.uid,
+}).lean();
+
+const user = {
+  uid: req.user.uid,
+  name: req.user.name || req.user.email || "InternArea User",
+  email: req.user.email || "",
+  photo: req.user.picture || "",
+  phoneNumber:
+    userProfile?.phoneNumber || req.user.phoneNumber || "",
+};
 
     const savedApplication = await Application.create({
       coverLetter: cleanCoverLetter,
