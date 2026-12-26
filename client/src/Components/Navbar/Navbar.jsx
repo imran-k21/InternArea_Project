@@ -9,6 +9,7 @@ import { useDispatch, useSelector } from "react-redux";
 import { login, selectUser } from "../../Feature/Userslice";
 import { useNavigate } from "react-router-dom";
 import api from "../../api";
+import { FiBell } from "react-icons/fi";
 function Navbar() {
   const navigate=useNavigate()
   const dispatch = useDispatch();
@@ -241,7 +242,7 @@ function Navbar() {
                       if (!isNotificationsOpen) loadNotifications();
                     }}
                   >
-                    <i className="bi bi-bell"></i>
+                    <FiBell size={21} strokeWidth={2.2} aria-hidden="true" />
                     {unreadNotificationCount > 0 && (
                       <span className="notification-badge">
                         {unreadNotificationCount > 99 ? "99+" : unreadNotificationCount}
