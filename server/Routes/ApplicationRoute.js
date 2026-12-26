@@ -114,7 +114,7 @@ router.get("/", requireAdmin, async (req, res) => {
 
 router.get("/:id", async (req, res) => {
   try {
-    const token = (req.headers.authorization || "").replace(/^Bearer\\s+/i, "");
+    const token = (req.headers.authorization || "").replace(/^Bearer\s+/i, "");
     const isAdmin = verifyAdminToken(token);
     let uid = null;
 
