@@ -6,11 +6,17 @@ import { useSelector } from 'react-redux';
 import { selectUser } from '../../Feature/Userslice';
 import { signOut } from 'firebase/auth';
 import { auth } from '../../firebase/firebase';
+import api from '../../api';
+import { FiBell } from 'react-icons/fi';
 
 function Sidebar() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [mobileSearch, setMobileSearch] = useState("");
   const [profileImageError, setProfileImageError] = useState(false);
+  const [notifications, setNotifications] = useState([]);
+  const [unreadCount, setUnreadCount] = useState(0);
+  const [notificationsOpen, setNotificationsOpen] = useState(false);
+  const [notificationsLoading, setNotificationsLoading] = useState(false);
   const navigate=useNavigate()
   const user=useSelector(selectUser)
 
@@ -32,6 +38,69 @@ function Sidebar() {
   useEffect(() => {
     setProfileImageError(false);
   }, [user?.photo]);
+  const loadMobileNotifications = async () => {
+    if (!user?.uid) {
+      setNotifications([]);
+      setUnreadCount(0);
+      return;
+    }
+    try {
+      setNotificationsLoading(true);
+      const [listResponse, countResponse] = await Promise.all([
+        api.get("/api/notification?limit=20"),
+        api.get("/api/notification/unread-count"),
+      ]);
+      setNotifications(Array.isArray(listResponse.data) ? listResponse.data : []);
+      setUnreadCount(Number(countResponse.data?.count) || 0);
+    } catch (error) {
+      console.error("Unable to load notifications:", error.response?.data || error.message);
+    } finally {
+      setNotificationsLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    if (!user?.uid) {
+      setNotifications([]);
+      setUnreadCount(0);
+      setNotificationsOpen(false);
+      return undefined;
+    }
+    loadMobileNotifications();
+    const timer = window.setInterval(loadMobileNotifications, 30000);
+    return () => window.clearInterval(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user?.uid]);
+
+  const markMobileNotificationRead = async (notification) => {
+    if (!notification || notification.isRead) return;
+    try {
+      await api.patch(`/api/notification/${notification._id}/read`);
+      setNotifications((items) => items.map((item) =>
+        item._id === notification._id ? { ...item, isRead: true } : item
+      ));
+      setUnreadCount((count) => Math.max(0, count - 1));
+    } catch (error) {
+      console.error("Unable to mark notification as read:", error.response?.data || error.message);
+    }
+  };
+
+  const markAllMobileNotificationsRead = async () => {
+    try {
+      await api.patch("/api/notification/read-all");
+      setNotifications((items) => items.map((item) => ({ ...item, isRead: true })));
+      setUnreadCount(0);
+    } catch (error) {
+      console.error("Unable to mark all notifications as read:", error.response?.data || error.message);
+    }
+  };
+
+  const formatMobileNotificationTime = (value) => {
+    if (!value) return "";
+    const date = new Date(value);
+    return Number.isNaN(date.getTime()) ? "" : date.toLocaleString();
+  };
+
 
   const logoutFunction=()=>{
     signOut(auth)
@@ -66,6 +135,55 @@ function Sidebar() {
           </Link>
 
           <div className="mobile-actions">
+            {user && (
+              <div className="mobile-notification-area">
+                <button
+                  type="button"
+                  className="mobile-notification-trigger"
+                  aria-label={`Notifications: ${unreadCount} unread`}
+                  aria-expanded={notificationsOpen}
+                  onClick={() => {
+                    setNotificationsOpen((open) => !open);
+                    if (!notificationsOpen) loadMobileNotifications();
+                  }}
+                >
+                  <FiBell size={21} strokeWidth={2.2} aria-hidden="true" />
+                  {unreadCount > 0 && (
+                    <span className="mobile-notification-badge">
+                      {unreadCount > 99 ? "99+" : unreadCount}
+                    </span>
+                  )}
+                </button>
+                {notificationsOpen && (
+                  <div className="mobile-notification-dropdown">
+                    <div className="mobile-notification-header">
+                      <strong>Notifications</strong>
+                      {unreadCount > 0 && (
+                        <button type="button" onClick={markAllMobileNotificationsRead}>Mark all read</button>
+                      )}
+                    </div>
+                    <div className="mobile-notification-list">
+                      {notificationsLoading && notifications.length === 0 ? (
+                        <p className="mobile-notification-empty">Loading notifications...</p>
+                      ) : notifications.length === 0 ? (
+                        <p className="mobile-notification-empty">You have no notifications yet.</p>
+                      ) : notifications.map((notification) => (
+                        <button
+                          type="button"
+                          key={notification._id}
+                          className={`mobile-notification-item ${notification.isRead ? "is-read" : "is-unread"}`}
+                          onClick={() => markMobileNotificationRead(notification)}
+                        >
+                          <span className="mobile-notification-item-title">{notification.title}</span>
+                          <span className="mobile-notification-item-message">{notification.message}</span>
+                          <span className="mobile-notification-item-time">{formatMobileNotificationTime(notification.createdAt)}</span>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
             {!user && (
               <Link to="/register" className="mobile-mini-btn">Register</Link>
             )}

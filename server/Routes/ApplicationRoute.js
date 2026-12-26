@@ -7,6 +7,11 @@ const Application = require("../Model/Application");
 const Job = require("../Model/Jobs");
 const Internship = require("../Model/Internship");
 const { requireUser, requireAdmin, verifyFirebaseToken, verifyAdminToken } = require("../Middleware/auth");
+const {
+  sendApplicationSubmittedEmail,
+  sendApplicationStatusEmail,
+} = require("../Services/emailService");
+const { createUserNotification } = require("../Services/notificationService");
 
 router.post("/", requireUser, async (req, res) => {
   try {
@@ -39,26 +44,18 @@ router.post("/", requireUser, async (req, res) => {
       return res.status(409).json({ error: "You have already applied to this listing" });
     }
 
-    // const user = {
-    //   uid: req.user.uid,
-    //   name: req.user.name || req.user.email || "InternArea User",
-    //   email: req.user.email || "",
-    //   photo: req.user.picture || "",
-    //   phoneNumber: req.user.phoneNumber || "",
-    // };
-
     const userProfile = await UserProfile.findOne({
-  uid: req.user.uid,
-}).lean();
+      uid: req.user.uid,
+    }).lean();
 
-const user = {
-  uid: req.user.uid,
-  name: req.user.name || req.user.email || "InternArea User",
-  email: req.user.email || "",
-  photo: req.user.picture || "",
-  phoneNumber:
-    userProfile?.phoneNumber || req.user.phoneNumber || "",
-};
+    const user = {
+      uid: req.user.uid,
+      name: req.user.name || req.user.email || "InternArea User",
+      email: req.user.email || "",
+      photo: req.user.picture || "",
+      phoneNumber:
+        userProfile?.phoneNumber || req.user.phoneNumber || "",
+    };
 
     const savedApplication = await Application.create({
       coverLetter: cleanCoverLetter,
@@ -70,6 +67,30 @@ const user = {
       userId: req.user.uid,
       user,
     });
+
+    await createUserNotification({
+      userId: req.user.uid,
+      type: "application_submitted",
+      title: "Application submitted",
+      message: `Your application for ${listing.title || "the opportunity"} at ${listing.company || "the company"} was submitted successfully.`,
+      applicationId: savedApplication._id,
+    });
+
+    // Email is best-effort: a provider failure must never undo a saved application.
+    try {
+      const emailResult = await sendApplicationSubmittedEmail({
+        email: savedApplication.user?.email,
+        applicantName: savedApplication.user?.name,
+        listingTitle: listing.title,
+        company: listing.company,
+      });
+      console.log("Application email notification:", emailResult);
+    } catch (emailError) {
+      console.error(
+        "Application saved, but confirmation email failed:",
+        emailError.response?.data || emailError.message
+      );
+    }
 
     return res.status(201).json(savedApplication);
   } catch (error) {
@@ -140,16 +161,55 @@ router.put("/:id", requireAdmin, async (req, res) => {
   }
 
   try {
-    const updatedApplication = await Application.findByIdAndUpdate(
-      req.params.id,
-      { $set: { status: action } },
-      { new: true, runValidators: true }
-    );
+    const application = await Application.findById(req.params.id);
 
-    if (!updatedApplication) {
+    if (!application) {
       return res.status(404).json({ error: "Application not found" });
     }
-    return res.status(200).json({ success: true, data: updatedApplication });
+
+    const previousStatus = application.status;
+    if (previousStatus === action) {
+      return res.status(200).json({ success: true, data: application, statusChanged: false });
+    }
+
+    application.status = action;
+    const updatedApplication = await application.save();
+
+    // Notify only after a real status change has been persisted.
+    try {
+      const applicant = updatedApplication.user || {};
+      const listingTitle = updatedApplication.listingId
+        ? await (updatedApplication.listingModel === "Job" ? Job : Internship)
+            .findById(updatedApplication.listingId)
+            .select("title")
+            .lean()
+            .then((listing) => listing?.title || updatedApplication.category || "the opportunity")
+        : updatedApplication.category || "the opportunity";
+
+      await createUserNotification({
+        userId: updatedApplication.userId || applicant.uid,
+        type: action === "accepted" ? "application_accepted" : "application_rejected",
+        title: action === "accepted" ? "Application accepted" : "Application rejected",
+        message: `Your application for ${listingTitle} at ${updatedApplication.company || "the company"} was ${action}.`,
+        applicationId: updatedApplication._id,
+      });
+
+      const emailResult = await sendApplicationStatusEmail({
+        email: applicant.email,
+        applicantName: applicant.name,
+        listingTitle,
+        company: updatedApplication.company,
+        status: action,
+      });
+      console.log("Application status email notification:", emailResult);
+    } catch (emailError) {
+      console.error(
+        "Application status saved, but notification/email failed:",
+        emailError.response?.data || emailError.message
+      );
+    }
+
+    return res.status(200).json({ success: true, data: updatedApplication, statusChanged: true });
   } catch (error) {
     console.error("Unable to update application:", error);
     return res.status(500).json({ error: "Unable to update application" });

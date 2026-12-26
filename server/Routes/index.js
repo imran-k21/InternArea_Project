@@ -7,6 +7,7 @@ const intern = require("./internshipRoute");
 const job = require("./jobRoute");
 const admin = require("./admin");
 const profile = require("./profileRoute");
+const notification = require("./notificationRoute");
 
 router.get("/", (req, res) => {
   res.send("this is backend");
@@ -17,5 +18,6 @@ router.use("/internship", intern);
 router.use("/job", job);
 router.use("/admin", admin);
 router.use("/profile", profile);
+router.use("/notification", notification);
 
 module.exports = router;
