@@ -7,7 +7,10 @@ const Application = require("../Model/Application");
 const Job = require("../Model/Jobs");
 const Internship = require("../Model/Internship");
 const { requireUser, requireAdmin, verifyFirebaseToken, verifyAdminToken } = require("../Middleware/auth");
-const { sendApplicationSubmittedSms, sendApplicationStatusSms } = require("../Services/smsService");
+const {
+  sendApplicationSubmittedEmail,
+  sendApplicationStatusEmail,
+} = require("../Services/emailService");
 
 router.post("/", requireUser, async (req, res) => {
   try {
@@ -40,26 +43,18 @@ router.post("/", requireUser, async (req, res) => {
       return res.status(409).json({ error: "You have already applied to this listing" });
     }
 
-    // const user = {
-    //   uid: req.user.uid,
-    //   name: req.user.name || req.user.email || "InternArea User",
-    //   email: req.user.email || "",
-    //   photo: req.user.picture || "",
-    //   phoneNumber: req.user.phoneNumber || "",
-    // };
-
     const userProfile = await UserProfile.findOne({
-  uid: req.user.uid,
-}).lean();
+      uid: req.user.uid,
+    }).lean();
 
-const user = {
-  uid: req.user.uid,
-  name: req.user.name || req.user.email || "InternArea User",
-  email: req.user.email || "",
-  photo: req.user.picture || "",
-  phoneNumber:
-    userProfile?.phoneNumber || req.user.phoneNumber || "",
-};
+    const user = {
+      uid: req.user.uid,
+      name: req.user.name || req.user.email || "InternArea User",
+      email: req.user.email || "",
+      photo: req.user.picture || "",
+      phoneNumber:
+        userProfile?.phoneNumber || req.user.phoneNumber || "",
+    };
 
     const savedApplication = await Application.create({
       coverLetter: cleanCoverLetter,
@@ -72,16 +67,20 @@ const user = {
       user,
     });
 
-    // SMS is best-effort: a gateway failure must never undo a saved application.
+    // Email is best-effort: a provider failure must never undo a saved application.
     try {
-      await sendApplicationSubmittedSms({
-        phoneNumber: savedApplication.user?.phoneNumber,
+      const emailResult = await sendApplicationSubmittedEmail({
+        email: savedApplication.user?.email,
         applicantName: savedApplication.user?.name,
         listingTitle: listing.title,
         company: listing.company,
       });
-    } catch (smsError) {
-      console.error("Application saved, but confirmation SMS failed:", smsError.message);
+      console.log("Application email notification:", emailResult);
+    } catch (emailError) {
+      console.error(
+        "Application saved, but confirmation email failed:",
+        emailError.response?.data || emailError.message
+      );
     }
 
     return res.status(201).json(savedApplication);
@@ -115,7 +114,7 @@ router.get("/", requireAdmin, async (req, res) => {
 
 router.get("/:id", async (req, res) => {
   try {
-    const token = (req.headers.authorization || "").replace(/^Bearer\s+/i, "");
+    const token = (req.headers.authorization || "").replace(/^Bearer\\s+/i, "");
     const isAdmin = verifyAdminToken(token);
     let uid = null;
 
@@ -178,15 +177,19 @@ router.put("/:id", requireAdmin, async (req, res) => {
             .then((listing) => listing?.title || updatedApplication.category || "the opportunity")
         : updatedApplication.category || "the opportunity";
 
-      await sendApplicationStatusSms({
-        phoneNumber: applicant.phoneNumber,
+      const emailResult = await sendApplicationStatusEmail({
+        email: applicant.email,
         applicantName: applicant.name,
         listingTitle,
         company: updatedApplication.company,
         status: action,
       });
-    } catch (smsError) {
-      console.error("Application status saved, but SMS failed:", smsError.message);
+      console.log("Application status email notification:", emailResult);
+    } catch (emailError) {
+      console.error(
+        "Application status saved, but email failed:",
+        emailError.response?.data || emailError.message
+      );
     }
 
     return res.status(200).json({ success: true, data: updatedApplication, statusChanged: true });
