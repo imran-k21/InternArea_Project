@@ -11,7 +11,7 @@ import JobAvl from './Components/Job/JobAvl';
 import JobDetail from './Components/Job/JobDetail';
 import InternDetail from "./Components/Internships/InternDetail"
 import Register from "./Components/auth/Register"
-import { Route,Routes } from 'react-router-dom';
+import { Route,Routes, useNavigate } from 'react-router-dom';
 import { useDispatch } from 'react-redux';
 import { login,logout}  from './Feature/Userslice';
 import { auth } from "./firebase/firebase";
@@ -27,19 +27,21 @@ import DetailApplicationUser from './Application/DetailApplicationUser';
 import AdminRoute from './Admin/AdminRoute';
 function App() {
   const dispatch=useDispatch();
+  const navigate = useNavigate();
   useEffect(() => {
     // Complete Google sign-in after Firebase returns from the OAuth redirect.
     getRedirectResult(auth)
       .then((result) => {
         if (result?.user) {
           toast.success("Google login successful");
+          navigate("/");
         }
       })
       .catch((error) => {
         console.error("Google redirect result failed:", error);
         toast.error(error.message || "Google sign-in failed");
       });
-  }, []);
+  }, [navigate]);
 
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, (authUser)=>{
