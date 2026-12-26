@@ -22,7 +22,7 @@ async function sendEmail({ to, toName, subject, htmlContent, textContent }) {
     return { sent: false, reason: "not_configured" };
   }
 
-  if (!to || !/^[^\s@]+@[^\s@]+\\.[^\s@]+$/.test(to)) {
+  if (!to || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(to)) {
     console.warn("Brevo email skipped: recipient email is missing or invalid.");
     return { sent: false, reason: "invalid_recipient" };
   }
