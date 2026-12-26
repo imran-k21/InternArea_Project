@@ -67,6 +67,14 @@ router.post("/", requireUser, async (req, res) => {
       user,
     });
 
+    await createUserNotification({
+      userId: req.user.uid,
+      type: "application_submitted",
+      title: "Application submitted",
+      message: `Your application for ${listing.title || "the opportunity"} at ${listing.company || "the company"} was submitted successfully.`,
+      applicationId: savedApplication._id,
+    });
+
     // Email is best-effort: a provider failure must never undo a saved application.
     try {
       const emailResult = await sendApplicationSubmittedEmail({
@@ -165,6 +173,15 @@ router.put("/:id", requireAdmin, async (req, res) => {
 
     application.status = action;
     const updatedApplication = await application.save();
+
+    const applicant = updatedApplication.user || {};
+    await createUserNotification({
+      userId: updatedApplication.userId || applicant.uid,
+      type: action === "accepted" ? "application_accepted" : "application_rejected",
+      title: action === "accepted" ? "Application accepted" : "Application rejected",
+      message: `Your application for ${updatedApplication.category || "the opportunity"} at ${updatedApplication.company || "the company"} was ${action}.`,
+      applicationId: updatedApplication._id,
+    });
 
     // Notify only after a real status change has been persisted.
     try {
