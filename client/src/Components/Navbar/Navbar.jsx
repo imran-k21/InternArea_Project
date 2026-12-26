@@ -8,6 +8,7 @@ import { Link } from "react-router-dom";
 import { useDispatch, useSelector } from "react-redux";
 import { login, selectUser } from "../../Feature/Userslice";
 import { useNavigate } from "react-router-dom";
+import api from "../../api";
 function Navbar() {
   const navigate=useNavigate()
   const dispatch = useDispatch();
@@ -20,6 +21,71 @@ function Navbar() {
   const [loginEmail, setLoginEmail] = useState("");
   const [loginPassword, setLoginPassword] = useState("");
   const [profileImageError, setProfileImageError] = useState(false);
+  const [notifications, setNotifications] = useState([]);
+  const [isNotificationsOpen, setIsNotificationsOpen] = useState(false);
+  const [notificationsLoading, setNotificationsLoading] = useState(false);
+  const unreadNotificationCount = notifications.filter((item) => !item.isRead).length;
+
+  const loadNotifications = async () => {
+    if (!user?.uid) {
+      setNotifications([]);
+      return;
+    }
+    try {
+      setNotificationsLoading(true);
+      const response = await api.get("/api/notification?limit=20");
+      setNotifications(Array.isArray(response.data) ? response.data : []);
+    } catch (error) {
+      console.error("Unable to load notifications:", error.response?.data || error.message);
+    } finally {
+      setNotificationsLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    if (!user?.uid) {
+      setNotifications([]);
+      setIsNotificationsOpen(false);
+      return undefined;
+    }
+
+    loadNotifications();
+    const intervalId = window.setInterval(loadNotifications, 30000);
+    return () => window.clearInterval(intervalId);
+    // loadNotifications uses the current authenticated user from Redux.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user?.uid]);
+
+  const markNotificationRead = async (notification) => {
+    if (!notification || notification.isRead) return;
+    try {
+      await api.patch(`/api/notification/${notification._id}/read`);
+      setNotifications((current) =>
+        current.map((item) => item._id === notification._id
+          ? { ...item, isRead: true, readAt: new Date().toISOString() }
+          : item)
+      );
+    } catch (error) {
+      console.error("Unable to mark notification as read:", error.response?.data || error.message);
+    }
+  };
+
+  const markAllNotificationsRead = async () => {
+    try {
+      await api.patch("/api/notification/read-all");
+      setNotifications((current) =>
+        current.map((item) => ({ ...item, isRead: true, readAt: new Date().toISOString() }))
+      );
+    } catch (error) {
+      console.error("Unable to mark all notifications as read:", error.response?.data || error.message);
+    }
+  };
+
+  const formatNotificationTime = (value) => {
+    if (!value) return "";
+    const date = new Date(value);
+    return Number.isNaN(date.getTime()) ? "" : date.toLocaleString();
+  };
 
   const loginFunction = () => {
     signInWithPopup(auth, provider)
@@ -156,6 +222,58 @@ function Navbar() {
           {
             user?(
               <>
+                <div className="notification-area">
+                  <button
+                    type="button"
+                    className="notification-trigger"
+                    aria-label={`Notifications: ${unreadNotificationCount} unread`}
+                    aria-expanded={isNotificationsOpen}
+                    onClick={() => {
+                      setIsNotificationsOpen((open) => !open);
+                      if (!isNotificationsOpen) loadNotifications();
+                    }}
+                  >
+                    <i className="bi bi-bell"></i>
+                    {unreadNotificationCount > 0 && (
+                      <span className="notification-badge">
+                        {unreadNotificationCount > 99 ? "99+" : unreadNotificationCount}
+                      </span>
+                    )}
+                  </button>
+
+                  {isNotificationsOpen && (
+                    <div className="notification-dropdown">
+                      <div className="notification-header">
+                        <strong>Notifications</strong>
+                        {unreadNotificationCount > 0 && (
+                          <button type="button" onClick={markAllNotificationsRead}>
+                            Mark all read
+                          </button>
+                        )}
+                      </div>
+                      <div className="notification-list">
+                        {notificationsLoading && notifications.length === 0 ? (
+                          <p className="notification-empty">Loading notifications...</p>
+                        ) : notifications.length === 0 ? (
+                          <p className="notification-empty">You have no notifications yet.</p>
+                        ) : notifications.map((notification) => (
+                          <button
+                            type="button"
+                            key={notification._id}
+                            className={`notification-item ${notification.isRead ? "is-read" : "is-unread"}`}
+                            onClick={() => markNotificationRead(notification)}
+                          >
+                            <span className="notification-item-title">{notification.title}</span>
+                            <span className="notification-item-message">{notification.message}</span>
+                            <span className="notification-item-time">
+                              {formatNotificationTime(notification.createdAt)}
+                            </span>
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </div>
                 <div className="Profile" ref={profileRef}>
                   <button type="button" className="profile-trigger" onClick={toggleProfileDropdown}>
                     {user?.photo && !profileImageError ? (
