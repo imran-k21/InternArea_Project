@@ -175,15 +175,6 @@ router.put("/:id", requireAdmin, async (req, res) => {
     application.status = action;
     const updatedApplication = await application.save();
 
-    const applicant = updatedApplication.user || {};
-    await createUserNotification({
-      userId: updatedApplication.userId || applicant.uid,
-      type: action === "accepted" ? "application_accepted" : "application_rejected",
-      title: action === "accepted" ? "Application accepted" : "Application rejected",
-      message: `Your application for ${updatedApplication.category || "the opportunity"} at ${updatedApplication.company || "the company"} was ${action}.`,
-      applicationId: updatedApplication._id,
-    });
-
     // Notify only after a real status change has been persisted.
     try {
       const applicant = updatedApplication.user || {};
@@ -195,6 +186,14 @@ router.put("/:id", requireAdmin, async (req, res) => {
             .then((listing) => listing?.title || updatedApplication.category || "the opportunity")
         : updatedApplication.category || "the opportunity";
 
+      await createUserNotification({
+        userId: updatedApplication.userId || applicant.uid,
+        type: action === "accepted" ? "application_accepted" : "application_rejected",
+        title: action === "accepted" ? "Application accepted" : "Application rejected",
+        message: `Your application for ${listingTitle} at ${updatedApplication.company || "the company"} was ${action}.`,
+        applicationId: updatedApplication._id,
+      });
+
       const emailResult = await sendApplicationStatusEmail({
         email: applicant.email,
         applicantName: applicant.name,
@@ -205,7 +204,7 @@ router.put("/:id", requireAdmin, async (req, res) => {
       console.log("Application status email notification:", emailResult);
     } catch (emailError) {
       console.error(
-        "Application status saved, but email failed:",
+        "Application status saved, but notification/email failed:",
         emailError.response?.data || emailError.message
       );
     }
