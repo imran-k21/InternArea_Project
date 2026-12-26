@@ -11,6 +11,7 @@ const {
   sendApplicationSubmittedEmail,
   sendApplicationStatusEmail,
 } = require("../Services/emailService");
+const { createUserNotification } = require("../Services/notificationService");
 
 router.post("/", requireUser, async (req, res) => {
   try {
