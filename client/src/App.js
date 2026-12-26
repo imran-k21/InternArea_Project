@@ -1,7 +1,7 @@
 import React, { useEffect } from 'react';
-import { ToastContainer } from 'react-toastify';
+import { ToastContainer, toast } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
-import { onAuthStateChanged } from 'firebase/auth';
+import { onAuthStateChanged, getRedirectResult } from 'firebase/auth';
 import './App.css';
 import Navbar from './Components/Navbar/Navbar';
 import Home from './Components/Home/Home';
@@ -27,6 +27,20 @@ import DetailApplicationUser from './Application/DetailApplicationUser';
 import AdminRoute from './Admin/AdminRoute';
 function App() {
   const dispatch=useDispatch();
+  useEffect(() => {
+    // Complete Google sign-in after Firebase returns from the OAuth redirect.
+    getRedirectResult(auth)
+      .then((result) => {
+        if (result?.user) {
+          toast.success("Google login successful");
+        }
+      })
+      .catch((error) => {
+        console.error("Google redirect result failed:", error);
+        toast.error(error.message || "Google sign-in failed");
+      });
+  }, []);
+
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, (authUser)=>{
       if(authUser){
