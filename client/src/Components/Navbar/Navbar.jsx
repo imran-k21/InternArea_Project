@@ -24,17 +24,22 @@ function Navbar() {
   const [notifications, setNotifications] = useState([]);
   const [isNotificationsOpen, setIsNotificationsOpen] = useState(false);
   const [notificationsLoading, setNotificationsLoading] = useState(false);
-  const unreadNotificationCount = notifications.filter((item) => !item.isRead).length;
+  const [unreadNotificationCount, setUnreadNotificationCount] = useState(0);
 
   const loadNotifications = async () => {
     if (!user?.uid) {
       setNotifications([]);
+      setUnreadNotificationCount(0);
       return;
     }
     try {
       setNotificationsLoading(true);
-      const response = await api.get("/api/notification?limit=20");
+      const [response, unreadResponse] = await Promise.all([
+        api.get("/api/notification?limit=20"),
+        api.get("/api/notification/unread-count"),
+      ]);
       setNotifications(Array.isArray(response.data) ? response.data : []);
+      setUnreadNotificationCount(Number(unreadResponse.data?.count) || 0);
     } catch (error) {
       console.error("Unable to load notifications:", error.response?.data || error.message);
     } finally {
@@ -45,6 +50,7 @@ function Navbar() {
   useEffect(() => {
     if (!user?.uid) {
       setNotifications([]);
+      setUnreadNotificationCount(0);
       setIsNotificationsOpen(false);
       return undefined;
     }
@@ -65,6 +71,7 @@ function Navbar() {
           ? { ...item, isRead: true, readAt: new Date().toISOString() }
           : item)
       );
+      setUnreadNotificationCount((count) => Math.max(0, count - 1));
     } catch (error) {
       console.error("Unable to mark notification as read:", error.response?.data || error.message);
     }
@@ -76,6 +83,7 @@ function Navbar() {
       setNotifications((current) =>
         current.map((item) => ({ ...item, isRead: true, readAt: new Date().toISOString() }))
       );
+      setUnreadNotificationCount(0);
     } catch (error) {
       console.error("Unable to mark all notifications as read:", error.response?.data || error.message);
     }
