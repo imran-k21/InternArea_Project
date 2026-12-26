@@ -1,7 +1,7 @@
 import React, { useState } from 'react'
 import { useDispatch } from 'react-redux'
 import { login } from '../../Feature/Userslice'
-import { signInWithPopup, createUserWithEmailAndPassword, signInWithEmailAndPassword, updateProfile, sendPasswordResetEmail } from 'firebase/auth'
+import { signInWithPopup, signInWithRedirect, createUserWithEmailAndPassword, signInWithEmailAndPassword, updateProfile, sendPasswordResetEmail } from 'firebase/auth'
 import './register.css'
 import { auth, provider } from "../../firebase/firebase"
 import { useNavigate } from 'react-router-dom'
@@ -23,6 +23,18 @@ function Register() {
       toast.success("Login successful");
       navigate("/");
     } catch (error) {
+      // Some browsers block OAuth popups. Fall back to a full-page redirect.
+      if (error.code === "auth/popup-blocked") {
+        try {
+          await signInWithRedirect(auth, provider);
+          return;
+        } catch (redirectError) {
+          console.error("Google redirect sign-in failed:", redirectError);
+          toast.error(redirectError.message || "Google sign-in failed");
+          return;
+        }
+      }
+
       toast.error(error.message || "Google sign-in failed");
     }
   };
