@@ -57,7 +57,7 @@ router.put("/me", requireUser, async (req, res) => {
 
     const profile = await UserProfile.findOneAndUpdate(
       { uid: req.user.uid },
-      { $set: updates, $setOnInsert: { phoneNumber: "" } },
+      { $set: updates },
       { new: true, upsert: true, runValidators: true, setDefaultsOnInsert: true }
     );
 
