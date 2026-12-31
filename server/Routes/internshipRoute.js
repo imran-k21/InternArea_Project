@@ -41,7 +41,7 @@ router.post("/", requireAdmin, async (req, res) => {
 
 router.get("/", async (req, res) => {
   try {
-    const internships = await Internship.find().sort({ createAt: -1 });
+    const internships = await Internship.find({ $or: [{ listingStatus: "active" }, { listingStatus: { $exists: false } }] }).sort({ createAt: -1 });
     return res.status(200).json(internships);
   } catch (error) {
     console.error("Unable to fetch internships:", error);
@@ -54,7 +54,7 @@ router.get("/:id", async (req, res) => {
     return res.status(400).json({ error: "Invalid internship ID" });
   }
   try {
-    const internship = await Internship.findById(req.params.id);
+    const internship = await Internship.findOne({ _id: req.params.id, $or: [{ listingStatus: "active" }, { listingStatus: { $exists: false } }] });
     if (!internship) return res.status(404).json({ error: "Internship not found" });
     return res.status(200).json(internship);
   } catch (error) {
