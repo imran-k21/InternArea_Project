@@ -67,6 +67,14 @@ export default function RecruiterDashboard() {
     }
   };
 
+  const startEditListing = (item) => {
+    setEditingListingId(item._id);
+    setListing({ listingType: item.listingType, title: item.title || "", category: item.category || "", location: item.location || "", description: item.listingType === "job" ? item.aboutJob || "" : item.aboutInternship || "", experience: item.Experience || "", duration: item.Duration || "", compensation: item.listingType === "job" ? item.CTC || "" : item.stipend || "", openings: item.numberOfopning || "", whoCanApply: item.Whocanapply || "", perks: Array.isArray(item.perks) ? item.perks.join(", ") : "", startDate: item.StartDate || "", additionalInfo: item.AdditionalInfo || "" });
+    setShowForm(true);
+    setSelectedListing(null);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
   const toggleListing = async (item) => {
     const nextStatus = item.listingStatus === "closed" ? "active" : "closed";
     try {
@@ -164,7 +172,7 @@ export default function RecruiterDashboard() {
           {dashboard.listings.length === 0 ? <p>You haven't posted any opportunities yet.</p> : <div className="recruiter-listings">
             {dashboard.listings.map((item) => <article className="recruiter-listing" key={item._id}>
               <div><span className="recruiter-eyebrow">{item.listingType}</span><h3>{item.title}</h3><p>{item.location || "Location not specified"} · {item.category || "General"}</p><span className={`recruiter-status status-${item.listingStatus || "active"}`}>{item.listingStatus || "active"}</span></div>
-              <div className="recruiter-actions"><button onClick={() => viewApplicants(item)}>View applicants</button><button className="recruiter-secondary" onClick={() => toggleListing(item)}>{item.listingStatus === "closed" ? "Reopen" : "Close listing"}</button></div>
+              <div className="recruiter-actions"><button onClick={() => viewApplicants(item)}>View applicants</button><button className="recruiter-secondary" onClick={() => startEditListing(item)}>Edit</button><button className="recruiter-secondary" onClick={() => toggleListing(item)}>{item.listingStatus === "closed" ? "Reopen" : "Close listing"}</button></div>
             </article>)}
           </div>}
         </section>
