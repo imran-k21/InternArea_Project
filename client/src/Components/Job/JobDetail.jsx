@@ -222,6 +222,7 @@ const id=params.get("q")
         }
   </div>
   </div>
+  </div>
   </>
 )
 
