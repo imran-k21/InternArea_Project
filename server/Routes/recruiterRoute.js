@@ -6,6 +6,7 @@ const Recruiter = require("../Model/Recruiter");
 const Job = require("../Model/Jobs");
 const Internship = require("../Model/Internship");
 const Application = require("../Model/Application");
+const { createUserNotification } = require("../Services/notificationService");
 const { requireUser, requireAdmin, requireRecruiter } = require("../Middleware/auth");
 
 const clean = (value) => String(value || "").trim();
@@ -199,8 +200,20 @@ router.patch("/applications/:id/status", requireRecruiter, async (req, res) => {
     }).lean();
     if (!listing) return res.status(403).json({ error: "You cannot manage this application." });
 
+    const previousStatus = application.status;
     application.status = status;
     await application.save();
+
+    if (previousStatus !== status) {
+      await createUserNotification({
+        userId: application.userId || application.user?.uid,
+        type: "application_stage_updated",
+        title: "Application update",
+        message: `Your application for ${listing.title || "the opportunity"} at ${listing.company} moved to "${status.replace("_", " ")}".`,
+        applicationId: application._id,
+      });
+    }
+
     return res.status(200).json({ success: true, application });
   } catch (error) {
     console.error("Unable to update recruiter application:", error);
