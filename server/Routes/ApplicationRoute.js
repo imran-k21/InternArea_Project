@@ -15,7 +15,7 @@ const { createUserNotification } = require("../Services/notificationService");
 
 router.post("/", requireUser, async (req, res) => {
   try {
-    const { coverLetter, listingId, listingType } = req.body || {};
+    const { coverLetter, listingId, listingType, availability, noticePeriod, customResumeUrl } = req.body || {};
     const cleanCoverLetter = typeof coverLetter === "string" ? coverLetter.trim() : "";
 
     if (!cleanCoverLetter) {
@@ -69,6 +69,14 @@ router.post("/", requireUser, async (req, res) => {
       listingModel: isJob ? "Job" : "Internship",
       userId: req.user.uid,
       user,
+      candidateDetails: {
+        availability: String(availability || "").trim(),
+        noticePeriod: String(noticePeriod || "").trim(),
+        resumeUrl: String(customResumeUrl || userProfile?.resumeUrl || "").trim(),
+        resumeName: userProfile?.resumeName || "",
+        skills: userProfile?.skills || [],
+        education: userProfile?.education || "",
+      },
     });
 
     await createUserNotification({
