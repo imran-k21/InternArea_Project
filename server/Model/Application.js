@@ -12,7 +12,7 @@ const applicationSchema = new mongoose.Schema({
   user: { type: mongoose.Schema.Types.Mixed, required: true },
   status: {
     type: String,
-    enum: ["pending", "accepted", "rejected"],
+    enum: ["pending", "under_review", "shortlisted", "assessment", "interview", "selected", "accepted", "rejected"],
     default: "pending",
   },
 });
