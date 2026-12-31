@@ -37,7 +37,7 @@ export default function CompanyProfile() {
           {data.opportunities.length ? <div className="recruiter-listings">{data.opportunities.map((item) => (
             <article className="recruiter-listing" key={item._id}>
               <div><span className="recruiter-eyebrow">{item.listingType}</span><h3>{item.title}</h3><p>{item.location || "Location not specified"} · {item.category || "General"}</p><p>{item.listingType === "job" ? item.Experience : item.Duration}</p></div>
-              <Link className="recruiter-primary-link" to={item.listingType === "job" ? "/job_detail" : "/intern_detail"} state={{ item, id: item._id }}>View opportunity</Link>
+              <Link className="recruiter-primary-link" to={(item.listingType === "job" ? "/job_detail?q=" : "/intern_detail?q=") + item._id}>View opportunity</Link>
             </article>
           ))}</div> : <p>This company has no open opportunities right now.</p>}
         </section>
