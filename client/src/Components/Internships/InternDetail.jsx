@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { selectUser } from '../../Feature/Userslice';
 import {useSelector} from 'react-redux';
 import api from '../../api';
+import { uploadResumePdf } from '../../utils/resumeUpload';
 import "./detail.css"
 function InternDetail() {
   const user=useSelector(selectUser)
