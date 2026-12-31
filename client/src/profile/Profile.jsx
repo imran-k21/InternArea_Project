@@ -5,6 +5,7 @@ import { selectUser, login } from "../Feature/Userslice";
 import { Link } from "react-router-dom";
 import { toast } from "react-toastify";
 import api from "../api";
+import { uploadResumePdf } from "../utils/resumeUpload";
 
 function Profile() {
   const user = useSelector(selectUser);
@@ -14,6 +15,8 @@ function Profile() {
   const [phoneNumber, setPhoneNumber] = useState("");
   const [resumeUrl, setResumeUrl] = useState("");
   const [resumeName, setResumeName] = useState("");
+  const [resumeFile, setResumeFile] = useState(null);
+  const [profileSaving, setProfileSaving] = useState(false);
   const [skills, setSkills] = useState("");
   const [education, setEducation] = useState("");
   const [loading, setLoading] = useState(true);
@@ -59,53 +62,48 @@ function Profile() {
 
   const handlePhoneUpdate = async () => {
     const cleanPhone = phoneNumber.trim();
-
-    if (!/^[6-9]\d{9}$/.test(cleanPhone)) {
+    if (!/^[6-9]\\d{9}$/.test(cleanPhone)) {
       toast.error("Enter a valid 10-digit Indian mobile number.");
       return;
     }
-
     try {
       setSaving(true);
+      const response = await api.put("/api/profile/me", { phoneNumber: cleanPhone });
+      const savedPhone = response.data.profile.phoneNumber || "";
+      setPhoneNumber(savedPhone.startsWith("+91") ? savedPhone.slice(3) : savedPhone);
+      dispatch(login({ ...user, phoneNumber: savedPhone }));
+      toast.success("Mobile number updated successfully!");
+    } catch (error) {
+      toast.error(error.response?.data?.error || "Unable to update mobile number");
+    } finally {
+      setSaving(false);
+    }
+  };
 
-      if (cleanPhone && !/^[6-9]\\d{9}$/.test(cleanPhone)) {
-        toast.error("Enter a valid 10-digit Indian mobile number.");
-        return;
-      }
-      if (resumeUrl && !/^https?:\\/\\//i.test(resumeUrl)) {
-        toast.error("Resume link must start with https:// or http://");
-        return;
+  const handleCareerProfileSave = async () => {
+    try {
+      setProfileSaving(true);
+      let nextResumeUrl = resumeUrl;
+      let nextResumeName = resumeName;
+      if (resumeFile) {
+        const uploaded = await uploadResumePdf(resumeFile, user.uid);
+        nextResumeUrl = uploaded.url;
+        nextResumeName = uploaded.name;
       }
       const response = await api.put("/api/profile/me", {
-        phoneNumber: cleanPhone,
-        resumeUrl: resumeUrl.trim(),
-        resumeName: resumeName.trim(),
+        resumeUrl: nextResumeUrl,
+        resumeName: nextResumeName,
         skills: skills.split(",").map((skill) => skill.trim()).filter(Boolean),
         education: education.trim(),
       });
-
-      const savedPhone = response.data.profile.phoneNumber;
-
-      setPhoneNumber(
-        savedPhone.startsWith("+91")
-          ? savedPhone.slice(3)
-          : savedPhone
-      );
-
-      dispatch(
-        login({
-          ...user,
-          phoneNumber: savedPhone,
-        })
-      );
-
-      toast.success("Mobile number updated successfully!");
+      setResumeUrl(response.data.profile.resumeUrl || "");
+      setResumeName(response.data.profile.resumeName || "");
+      setResumeFile(null);
+      toast.success("Career profile and resume saved successfully!");
     } catch (error) {
-      toast.error(
-        error.response?.data?.error || "Unable to update mobile number"
-      );
+      toast.error(error.message || error.response?.data?.error || "Unable to save your resume.");
     } finally {
-      setSaving(false);
+      setProfileSaving(false);
     }
   };
 
@@ -193,15 +191,16 @@ function Profile() {
 
           <section className="mt-6 border-t pt-5">
             <h3 className="text-lg font-bold text-gray-800">Career profile & resume</h3>
-            <p className="text-sm text-gray-500 mb-3">Add a shareable PDF link (Google Drive set to “Anyone with the link” works). Recruiters can view the resume attached to your applications.</p>
-            <label className="block text-sm font-bold mb-1" htmlFor="resumeName">Resume file name</label>
-            <input id="resumeName" className="w-full border rounded-lg p-2 mb-3" value={resumeName} onChange={(e) => setResumeName(e.target.value)} placeholder="Imran_Khan_Resume.pdf" />
-            <label className="block text-sm font-bold mb-1" htmlFor="resumeUrl">Resume URL</label>
-            <input id="resumeUrl" type="url" className="w-full border rounded-lg p-2 mb-3" value={resumeUrl} onChange={(e) => setResumeUrl(e.target.value)} placeholder="https://drive.google.com/..." />
+            <p className="text-sm text-gray-500 mb-3">Upload your resume as a PDF (maximum 5 MB). Recruiters can view or download it from your applications.</p>
+            {resumeUrl && !resumeFile && <p className="text-sm text-green-700 mb-2">Current resume: <a href={resumeUrl} target="_blank" rel="noreferrer" className="underline">{resumeName || "View uploaded PDF"}</a></p>}
+            <label className="block text-sm font-bold mb-1" htmlFor="resumeFile">Upload resume (PDF only)</label>
+            <input id="resumeFile" type="file" accept="application/pdf,.pdf" className="w-full border rounded-lg p-2 mb-2" onChange={(e) => setResumeFile(e.target.files?.[0] || null)} />
+            {resumeFile && <p className="text-sm text-blue-700 mb-3">Selected: {resumeFile.name}</p>}
             <label className="block text-sm font-bold mb-1" htmlFor="profileSkills">Skills (comma separated)</label>
             <input id="profileSkills" className="w-full border rounded-lg p-2 mb-3" value={skills} onChange={(e) => setSkills(e.target.value)} placeholder="React, Node.js, MongoDB" />
             <label className="block text-sm font-bold mb-1" htmlFor="profileEducation">Education</label>
             <textarea id="profileEducation" className="w-full border rounded-lg p-2 mb-3" rows="2" value={education} onChange={(e) => setEducation(e.target.value)} placeholder="Degree, college, graduation year" />
+            <button type="button" onClick={handleCareerProfileSave} disabled={loading || profileSaving} className="bg-blue-600 text-white font-bold py-2 px-5 rounded hover:bg-blue-700 disabled:opacity-50">{profileSaving ? "Saving..." : "Save career profile & resume"}</button>
           </section>
 
           <div className="profile-action-row">
