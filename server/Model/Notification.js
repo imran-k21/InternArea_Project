@@ -6,7 +6,7 @@ const notificationSchema = new mongoose.Schema(
     type: {
       type: String,
       required: true,
-      enum: ["application_submitted", "application_accepted", "application_rejected"],
+      enum: ["application_submitted", "application_accepted", "application_rejected", "application_stage_updated"],
     },
     title: { type: String, required: true },
     message: { type: String, required: true },
