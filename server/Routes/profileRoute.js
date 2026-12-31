@@ -37,34 +37,28 @@ router.get("/me", requireUser, async (req, res) => {
 // Update the logged-in user's profile, including resume URL and career details.
 router.put("/me", requireUser, async (req, res) => {
   try {
+    const hasPhoneNumber = Object.prototype.hasOwnProperty.call(req.body || {}, "phoneNumber");
     const rawPhone = String(req.body?.phoneNumber || "").trim();
-    const digits = rawPhone.replace(/[\s()-]/g, "");
+    const digits = rawPhone.replace(/[\\s()-]/g, "");
 
-    // Phone is optional when the user is only updating resume/profile details.
-    if (digits && !/^(?:\+91)?[6-9]\d{9}$/.test(digits)) {
+    if (hasPhoneNumber && digits && !/^(?:\\+91)?[6-9]\\d{9}$/.test(digits)) {
       return res.status(400).json({ error: "Enter a valid 10-digit Indian mobile number." });
     }
     const phoneNumber = !digits ? "" : (digits.startsWith("+91") ? digits : `+91${digits}`);
+    const updates = {
+      name: req.user.name || "",
+      email: req.user.email || "",
+      resumeUrl: String(req.body?.resumeUrl || "").trim(),
+      resumeName: String(req.body?.resumeName || "").trim(),
+      skills: Array.isArray(req.body?.skills) ? req.body.skills.map((skill) => String(skill).trim()).filter(Boolean).slice(0, 40) : [],
+      education: String(req.body?.education || "").trim(),
+    };
+    if (hasPhoneNumber) updates.phoneNumber = phoneNumber;
 
     const profile = await UserProfile.findOneAndUpdate(
       { uid: req.user.uid },
-      {
-        $set: {
-          name: req.user.name || "",
-          email: req.user.email || "",
-          phoneNumber,
-          resumeUrl: String(req.body?.resumeUrl || "").trim(),
-          resumeName: String(req.body?.resumeName || "").trim(),
-          skills: Array.isArray(req.body?.skills) ? req.body.skills.map((skill) => String(skill).trim()).filter(Boolean).slice(0, 40) : [],
-          education: String(req.body?.education || "").trim(),
-        },
-      },
-      {
-        new: true,
-        upsert: true,
-        runValidators: true,
-        setDefaultsOnInsert: true,
-      }
+      { $set: updates, $setOnInsert: { phoneNumber: "" } },
+      { new: true, upsert: true, runValidators: true, setDefaultsOnInsert: true }
     );
 
     return res.status(200).json({
@@ -73,7 +67,7 @@ router.put("/me", requireUser, async (req, res) => {
     });
   } catch (error) {
     console.error("Unable to update user profile:", error);
-    return res.status(500).json({ error: "Unable to update mobile number" });
+    return res.status(500).json({ error: "Unable to update profile" });
   }
 });
 
