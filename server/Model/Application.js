@@ -12,9 +12,24 @@ const applicationSchema = new mongoose.Schema({
   user: { type: mongoose.Schema.Types.Mixed, required: true },
   status: {
     type: String,
-    enum: ["pending", "accepted", "rejected"],
+    enum: ["pending", "under_review", "shortlisted", "assessment", "interview", "selected", "accepted", "rejected"],
     default: "pending",
   },
+  interview: {
+    scheduledAt: { type: Date, default: null },
+    mode: { type: String, enum: ["online", "onsite"], default: "online" },
+    meetingLink: { type: String, default: "" },
+    notes: { type: String, default: "" },
+  },
+  candidateDetails: {
+    availability: { type: String, default: "" },
+    noticePeriod: { type: String, default: "" },
+    resumeUrl: { type: String, default: "" },
+    resumeName: { type: String, default: "" },
+    skills: { type: [String], default: [] },
+    education: { type: String, default: "" },
+  },
+  stageDetails: { type: mongoose.Schema.Types.Mixed, default: {} },
 });
 
 module.exports = mongoose.models.Application || mongoose.model("Application", applicationSchema);

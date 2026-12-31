@@ -12,6 +12,11 @@ function Profile() {
 
   const [imageError, setImageError] = useState(false);
   const [phoneNumber, setPhoneNumber] = useState("");
+  const [resumeUrl, setResumeUrl] = useState("");
+  const [resumeName, setResumeName] = useState("");
+  const [profileSaving, setProfileSaving] = useState(false);
+  const [skills, setSkills] = useState("");
+  const [education, setEducation] = useState("");
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
 
@@ -29,11 +34,11 @@ function Profile() {
 
         if (active) {
           const savedPhone = response.data.phoneNumber || "";
-          setPhoneNumber(
-            savedPhone.startsWith("+91")
-              ? savedPhone.slice(3)
-              : savedPhone
-          );
+          setPhoneNumber(savedPhone.startsWith("+91") ? savedPhone.slice(3) : savedPhone);
+          setResumeUrl(response.data.resumeUrl || "");
+          setResumeName(response.data.resumeName || "");
+          setSkills(Array.isArray(response.data.skills) ? response.data.skills.join(", ") : "");
+          setEducation(response.data.education || "");
         }
       } catch (error) {
         if (active) {
@@ -55,41 +60,45 @@ function Profile() {
 
   const handlePhoneUpdate = async () => {
     const cleanPhone = phoneNumber.trim();
-
     if (!/^[6-9]\d{9}$/.test(cleanPhone)) {
       toast.error("Enter a valid 10-digit Indian mobile number.");
       return;
     }
-
     try {
       setSaving(true);
-
-      const response = await api.put("/api/profile/me", {
-        phoneNumber: cleanPhone,
-      });
-
-      const savedPhone = response.data.profile.phoneNumber;
-
-      setPhoneNumber(
-        savedPhone.startsWith("+91")
-          ? savedPhone.slice(3)
-          : savedPhone
-      );
-
-      dispatch(
-        login({
-          ...user,
-          phoneNumber: savedPhone,
-        })
-      );
-
+      const response = await api.put("/api/profile/me", { phoneNumber: cleanPhone });
+      const savedPhone = response.data.profile.phoneNumber || "";
+      setPhoneNumber(savedPhone.startsWith("+91") ? savedPhone.slice(3) : savedPhone);
+      dispatch(login({ ...user, phoneNumber: savedPhone }));
       toast.success("Mobile number updated successfully!");
     } catch (error) {
-      toast.error(
-        error.response?.data?.error || "Unable to update mobile number"
-      );
+      toast.error(error.response?.data?.error || "Unable to update mobile number");
     } finally {
       setSaving(false);
+    }
+  };
+
+  const handleCareerProfileSave = async () => {
+    try {
+      setProfileSaving(true);
+      const cleanResumeUrl = resumeUrl.trim();
+      if (cleanResumeUrl && !(cleanResumeUrl.startsWith("https://") || cleanResumeUrl.startsWith("http://"))) {
+        toast.error("Enter a valid Google Drive sharing URL.");
+        return;
+      }
+      const response = await api.put("/api/profile/me", {
+        resumeUrl: cleanResumeUrl,
+        resumeName: cleanResumeUrl ? (resumeName.trim() || "Google Drive resume") : "",
+        skills: skills.split(",").map((skill) => skill.trim()).filter(Boolean),
+        education: education.trim(),
+      });
+      setResumeUrl(response.data.profile.resumeUrl || "");
+      setResumeName(response.data.profile.resumeName || "");
+      toast.success("Career profile and resume saved successfully!");
+    } catch (error) {
+      toast.error(error.message || error.response?.data?.error || "Unable to save your resume.");
+    } finally {
+      setProfileSaving(false);
     }
   };
 
@@ -174,6 +183,21 @@ function Profile() {
               {saving ? "Saving..." : "Save Mobile Number"}
             </button>
           </div>
+
+          <section className="mt-6 border-t pt-5">
+            <h3 className="text-lg font-bold text-gray-800">Career profile & resume</h3>
+            <p className="text-sm text-gray-500 mb-3">Paste a Google Drive sharing link to your PDF resume. Set access to "Anyone with the link – Viewer".</p>
+            {resumeUrl && <p className="text-sm text-green-700 mb-2">Saved resume: <a href={resumeUrl} target="_blank" rel="noreferrer" className="underline">{resumeName || "Open resume"}</a></p>}
+            <label className="block text-sm font-bold mb-1" htmlFor="resumeUrl">Google Drive resume link</label>
+            <input id="resumeUrl" type="url" value={resumeUrl} onChange={(e) => setResumeUrl(e.target.value)} placeholder="https://drive.google.com/file/d/..." className="w-full border rounded-lg p-2 mb-2" />
+            <label className="block text-sm font-bold mb-1" htmlFor="resumeName">Resume file name (optional)</label>
+            <input id="resumeName" value={resumeName} onChange={(e) => setResumeName(e.target.value)} placeholder="My_Resume.pdf" className="w-full border rounded-lg p-2 mb-2" />
+            <label className="block text-sm font-bold mb-1" htmlFor="profileSkills">Skills (comma separated)</label>
+            <input id="profileSkills" className="w-full border rounded-lg p-2 mb-3" value={skills} onChange={(e) => setSkills(e.target.value)} placeholder="React, Node.js, MongoDB" />
+            <label className="block text-sm font-bold mb-1" htmlFor="profileEducation">Education</label>
+            <textarea id="profileEducation" className="w-full border rounded-lg p-2 mb-3" rows="2" value={education} onChange={(e) => setEducation(e.target.value)} placeholder="Degree, college, graduation year" />
+            <button type="button" onClick={handleCareerProfileSave} disabled={loading || profileSaving} className="bg-blue-600 text-white font-bold py-2 px-5 rounded hover:bg-blue-700 disabled:opacity-50">{profileSaving ? "Saving..." : "Save career profile & Drive link"}</button>
+          </section>
 
           <div className="profile-action-row">
             <Link to="/userApplication" className="profile-action-btn">

@@ -41,7 +41,7 @@ router.post("/", requireAdmin, async (req, res) => {
 
 router.get("/", async (req, res) => {
   try {
-    const jobs = await Job.find().sort({ createAt: -1 });
+    const jobs = await Job.find({ $or: [{ listingStatus: "active" }, { listingStatus: { $exists: false } }] }).sort({ createAt: -1 });
     return res.status(200).json(jobs);
   } catch (error) {
     console.error("Unable to fetch jobs:", error);
@@ -54,7 +54,7 @@ router.get("/:id", async (req, res) => {
     return res.status(400).json({ error: "Invalid job ID" });
   }
   try {
-    const job = await Job.findById(req.params.id);
+    const job = await Job.findOne({ _id: req.params.id, $or: [{ listingStatus: "active" }, { listingStatus: { $exists: false } }] });
     if (!job) return res.status(404).json({ error: "Job not found" });
     return res.status(200).json(job);
   } catch (error) {

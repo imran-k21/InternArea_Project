@@ -211,7 +211,7 @@ function Register() {
                 <small>By signing up, you agree to our <span className='text-blue-400'>Term and Conditions.
                 </span></small>
                 <button type='button' onClick={handleEmailSignup} className='bg-blue-500 h-9 text-white font-bold py-2 mt-4 px-4 w-full rounded hover:bg-blue-600'>Sign Up</button>
-                Already registered? <span className='text-blue-400 cursor-pointer' onClick={showLogin}>Login</span>
+                Already registered? <span className="text-blue-400 cursor-pointer" onClick={() => navigate("/login")}>Login</span>
               </div>
             </div>
           </div>

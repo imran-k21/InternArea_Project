@@ -15,6 +15,7 @@ function Navbar() {
   const dispatch = useDispatch();
   const user=useSelector(selectUser);
   const profileRef = useRef(null);
+  const notificationTouchStart = useRef(null);
   const [isDivVisibleForlogin, setDivVisibleForlogin] = useState(false);
   const [isStudent, setStudent] = useState(true);
   const [isDivVisibleForProfile,setDivVisibleForProfile]=useState(false)
@@ -76,6 +77,25 @@ function Navbar() {
     } catch (error) {
       console.error("Unable to mark notification as read:", error.response?.data || error.message);
     }
+  };
+
+  const dismissNotification = async (notification) => {
+    try {
+      await api.delete(`/api/notification/${notification._id}`);
+      setNotifications((current) => current.filter((item) => item._id !== notification._id));
+      if (!notification.isRead) setUnreadNotificationCount((count) => Math.max(0, count - 1));
+    } catch (error) {
+      console.error("Unable to dismiss notification:", error.response?.data || error.message);
+    }
+  };
+
+  const handleNotificationTouchEnd = (notification, event) => {
+    const startX = notificationTouchStart.current;
+    notificationTouchStart.current = null;
+    if (startX === null || startX === undefined) return;
+    const deltaX = event.changedTouches?.[0]?.clientX - startX;
+    if (deltaX < -55) dismissNotification(notification);
+    else if (deltaX > 55) markNotificationRead(notification);
   };
 
   const markAllNotificationsRead = async () => {
@@ -210,6 +230,7 @@ function Navbar() {
 
             <Link to={"/internships"}><p id="int" className="">InternShips</p></Link>
             <Link to={"/jobs"}><p>Jobs</p></Link>
+            <Link to={"/recruiter/dashboard"}><p>For Recruiters</p></Link>
           </div>
           <div className="search">
             <button
@@ -260,6 +281,7 @@ function Navbar() {
                           </button>
                         )}
                       </div>
+                      <p className="notification-swipe-hint">Swipe right to mark as read · swipe left to dismiss</p>
                       <div className="notification-list">
                         {notificationsLoading && notifications.length === 0 ? (
                           <p className="notification-empty">Loading notifications...</p>
@@ -271,6 +293,9 @@ function Navbar() {
                             key={notification._id}
                             className={`notification-item ${notification.isRead ? "is-read" : "is-unread"}`}
                             onClick={() => markNotificationRead(notification)}
+                            onTouchStart={(event) => { notificationTouchStart.current = event.touches?.[0]?.clientX; }}
+                            onTouchEnd={(event) => handleNotificationTouchEnd(notification, event)}
+                            title="Swipe right to mark read · swipe left to dismiss"
                           >
                             <span className="notification-item-title">{notification.title}</span>
                             <span className="notification-item-message">{notification.message}</span>
@@ -313,7 +338,7 @@ function Navbar() {
               </>
             ):(
               <div className="auth">
-            <button className="btn1" onClick={showLogin}>
+            <button className="btn1" type="button" onClick={() => navigate("/login")}>
               Login
             </button>
             <button className="btn2"><Link  to="/register">Register</Link></button>
@@ -326,9 +351,7 @@ function Navbar() {
         </>
     ):(
         <>
-            <div className="hire">
-Hire Talent
-    </div>
+            
 
     <div className="admin">
      <Link to={"/adminLogin"}><button>Admin</button></Link>

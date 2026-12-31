@@ -15,7 +15,7 @@ const { createUserNotification } = require("../Services/notificationService");
 
 router.post("/", requireUser, async (req, res) => {
   try {
-    const { coverLetter, listingId, listingType } = req.body || {};
+    const { coverLetter, listingId, listingType, availability, noticePeriod, customResumeUrl, customResumeName } = req.body || {};
     const cleanCoverLetter = typeof coverLetter === "string" ? coverLetter.trim() : "";
 
     if (!cleanCoverLetter) {
@@ -35,6 +35,9 @@ router.post("/", requireUser, async (req, res) => {
     const ListingModel = isJob ? Job : Internship;
     const listing = await ListingModel.findById(listingId).lean();
     if (!listing) return res.status(404).json({ error: "The selected listing was not found" });
+    if (listing.listingStatus === "closed") {
+      return res.status(400).json({ error: "Applications are closed for this opportunity." });
+    }
 
     const existing = await Application.findOne({
       userId: req.user.uid,
@@ -66,6 +69,14 @@ router.post("/", requireUser, async (req, res) => {
       listingModel: isJob ? "Job" : "Internship",
       userId: req.user.uid,
       user,
+      candidateDetails: {
+        availability: String(availability || "").trim(),
+        noticePeriod: String(noticePeriod || "").trim(),
+        resumeUrl: String(customResumeUrl || userProfile?.resumeUrl || "").trim(),
+        resumeName: String(customResumeName || userProfile?.resumeName || "").trim(),
+        skills: userProfile?.skills || [],
+        education: userProfile?.education || "",
+      },
     });
 
     await createUserNotification({

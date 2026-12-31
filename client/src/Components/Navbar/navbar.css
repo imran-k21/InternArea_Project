@@ -421,3 +421,5 @@
   font-size: 0.85rem;
   text-align: center;
 }
+
+.notification-item{position:relative;touch-action:pan-y;transition:transform .18s ease,background .18s ease;user-select:none}.notification-item:active{cursor:grabbing}.notification-swipe-hint{padding:.35rem .8rem;background:#fafafa;color:#8b8798;font-size:.68rem;text-align:center;border-bottom:1px solid #f3f4f6}
