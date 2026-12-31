@@ -34,7 +34,7 @@ router.get("/me", requireUser, async (req, res) => {
   }
 });
 
-// Update the logged-in user's phone number
+// Update the logged-in user's profile, including resume URL and career details.
 router.put("/me", requireUser, async (req, res) => {
   try {
     const rawPhone = String(req.body?.phoneNumber || "").trim();
@@ -58,6 +58,10 @@ router.put("/me", requireUser, async (req, res) => {
           name: req.user.name || "",
           email: req.user.email || "",
           phoneNumber,
+          resumeUrl: String(req.body?.resumeUrl || "").trim(),
+          resumeName: String(req.body?.resumeName || "").trim(),
+          skills: Array.isArray(req.body?.skills) ? req.body.skills.map((skill) => String(skill).trim()).filter(Boolean).slice(0, 40) : [],
+          education: String(req.body?.education || "").trim(),
         },
       },
       {
