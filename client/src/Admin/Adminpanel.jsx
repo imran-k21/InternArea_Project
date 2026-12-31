@@ -16,6 +16,10 @@ function Adminpanel() {
         <button type="button" onClick={logoutAdmin} className="application-action-btn reject">Admin Logout</button>
 
         <div className="admin-panel-grid">
+          <Link to={"/admin/recruiters"} className="admin-panel-item">
+            <span className="admin-item-icon"><i className="bi bi-building-check"></i></span>
+            <div><h3>Verify Recruiters</h3><p>Review company registration requests before they can publish opportunities.</p></div>
+          </Link>
           <Link to={"/applications"} className="admin-panel-item">
             <span className="admin-item-icon">
               <BsMailbox2Flag />
