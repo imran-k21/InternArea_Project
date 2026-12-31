@@ -11,6 +11,7 @@ import JobAvl from './Components/Job/JobAvl';
 import JobDetail from './Components/Job/JobDetail';
 import InternDetail from "./Components/Internships/InternDetail"
 import Register from "./Components/auth/Register"
+import Login from "./Components/auth/Login"
 import { Route,Routes, useNavigate } from 'react-router-dom';
 import { useDispatch } from 'react-redux';
 import { login,logout}  from './Feature/Userslice';
@@ -72,6 +73,7 @@ function App() {
       <Routes>
         <Route path='/' element={<Home />} />
         <Route path='/register' element={<Register />} />
+        <Route path='/login' element={<Login />} />
         <Route path='/recruiter/register' element={<RecruiterRegister />} />
         <Route path='/recruiter/dashboard' element={<RecruiterDashboard />} />
         <Route path='/companies/:id' element={<CompanyProfile />} />
