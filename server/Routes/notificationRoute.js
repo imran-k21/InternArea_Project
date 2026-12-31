@@ -47,6 +47,18 @@ router.patch("/read-all", requireUser, async (req, res) => {
   }
 });
 
+router.delete("/:id", requireUser, async (req, res) => {
+  try {
+    if (!mongoose.Types.ObjectId.isValid(req.params.id)) return res.status(400).json({ error: "Invalid notification ID" });
+    const deleted = await Notification.findOneAndDelete({ _id: req.params.id, userId: req.user.uid });
+    if (!deleted) return res.status(404).json({ error: "Notification not found" });
+    return res.status(200).json({ success: true });
+  } catch (error) {
+    console.error("Unable to dismiss notification:", error);
+    return res.status(500).json({ error: "Unable to dismiss notification" });
+  }
+});
+
 router.patch("/:id/read", requireUser, async (req, res) => {
   try {
     if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
