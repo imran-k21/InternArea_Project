@@ -3,7 +3,6 @@ import { Link, useNavigate } from 'react-router-dom';
 import { selectUser } from '../../Feature/Userslice';
 import {useSelector} from 'react-redux';
 import api from '../../api';
-import { uploadResumePdf } from '../../utils/resumeUpload';
 import "./detail.css"
 function JobDetail() {
   const user=useSelector(selectUser)
@@ -12,7 +11,6 @@ function JobDetail() {
   const [availability, setAvailability] = useState("immediate");
   const [noticePeriod, setNoticePeriod] = useState("");
   const [customResumeUrl, setCustomResumeUrl] = useState("");
-  const [customResumeFile, setCustomResumeFile] = useState(null);
   const [profileResumeUrl, setProfileResumeUrl] = useState("");
   const [profileResumeName, setProfileResumeName] = useState("");
   const navigate=useNavigate()
@@ -73,16 +71,15 @@ const id=params.get("q")
         alert("Please select your availability.");
         return;
       }
-      let submittedResumeUrl = customResumeUrl;
-      let submittedResumeName = profileResumeName;
-      if (!customResumeFile && !submittedResumeUrl) {
-        alert("Please upload a PDF resume before submitting your application.");
+      const submittedResumeUrl = customResumeUrl.trim();
+      const submittedResumeName = profileResumeName || "Google Drive resume";
+      if (!submittedResumeUrl) {
+        alert("Please add your Google Drive resume link in your profile before applying.");
         return;
       }
-      if (customResumeFile) {
-        const uploaded = await uploadResumePdf(customResumeFile, user.uid);
-        submittedResumeUrl = uploaded.url;
-        submittedResumeName = uploaded.name;
+      if (!/^https?:\/\//i.test(submittedResumeUrl)) {
+        alert("Please enter a valid Google Drive sharing URL.");
+        return;
       }
       await api.post("/api/application", {
         coverLetter: textArea,
@@ -203,13 +200,12 @@ const id=params.get("q")
           <input className="block w-full border rounded-lg p-2 mt-1" value={noticePeriod} onChange={(e) => setNoticePeriod(e.target.value)} placeholder="e.g. 30 days / Can join after 15 January" />
         </label>
       )}
-      <p className='mt-5 font-semibold text-xl'>Resume (PDF)</p>
-      {profileResumeUrl && !customResumeFile ? <p className="text-sm text-green-700">Profile resume available: <a className="underline" href={profileResumeUrl} target="_blank" rel="noreferrer">{profileResumeName || "View current resume"}</a></p> : <p className="text-sm text-amber-700">Choose a PDF resume to attach to this application.</p>}
-      <label className="block text-sm font-semibold mt-2">Upload or replace resume
-        <input type="file" accept="application/pdf,.pdf" className="block w-full border rounded-lg p-2 mt-1" onChange={(e) => setCustomResumeFile(e.target.files?.[0] || null)} />
+      <p className='mt-5 font-semibold text-xl'>Resume (Google Drive)</p>
+      {profileResumeUrl ? <p className="text-sm text-green-700">Saved profile resume: <a className="underline" href={profileResumeUrl} target="_blank" rel="noreferrer">{profileResumeName || "Open resume"}</a></p> : <p className="text-sm text-amber-700">No resume link saved yet. Add it in your profile or paste it below.</p>}
+      <label className="block text-sm font-semibold mt-2">Google Drive sharing link
+        <input type="url" value={customResumeUrl} onChange={(e) => setCustomResumeUrl(e.target.value)} placeholder="https://drive.google.com/file/d/..." className="block w-full border rounded-lg p-2 mt-1" />
       </label>
-      {customResumeFile && <small className="text-blue-700">Selected: {customResumeFile.name}</small>}
-      <small className="block text-slate-500 mt-1">PDF only, maximum 5 MB. Leave this empty to use your saved profile resume.</small>
+      <small className="block text-slate-500 mt-1">Set Google Drive General access to "Anyone with the link – Viewer".</small>
       <p className='mt-5 font-semibold text-xl'>Cover letter</p>
       <p>Why should we hire you for this role?</p>
       <textarea name="coverLetter" id="text" value={textArea} onChange={(e)=>setTextArea(e.target.value)}></textarea>
