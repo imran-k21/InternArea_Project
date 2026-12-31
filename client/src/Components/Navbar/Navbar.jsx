@@ -164,9 +164,6 @@ function Navbar() {
     }
   };
 
-  const showLogin = () => {
-    setDivVisibleForlogin(true);
-  };
   const closeLogin = () => {
     setDivVisibleForlogin(false);
   };
