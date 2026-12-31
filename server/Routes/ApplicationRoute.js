@@ -35,6 +35,9 @@ router.post("/", requireUser, async (req, res) => {
     const ListingModel = isJob ? Job : Internship;
     const listing = await ListingModel.findById(listingId).lean();
     if (!listing) return res.status(404).json({ error: "The selected listing was not found" });
+    if (listing.listingStatus === "closed") {
+      return res.status(400).json({ error: "Applications are closed for this opportunity." });
+    }
 
     const existing = await Application.findOne({
       userId: req.user.uid,
