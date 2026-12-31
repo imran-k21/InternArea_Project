@@ -338,7 +338,7 @@ function Navbar() {
               </>
             ):(
               <div className="auth">
-            <button className="btn1" onClick={showLogin}>
+            <button className="btn1" type="button" onClick={() => navigate("/login")}>
               Login
             </button>
             <button className="btn2"><Link  to="/register">Register</Link></button>
