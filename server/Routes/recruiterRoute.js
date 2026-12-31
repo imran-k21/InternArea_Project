@@ -296,6 +296,50 @@ router.patch("/applications/:id/status", requireRecruiter, async (req, res) => {
   }
 });
 
+router.patch("/applications/:id/interview", requireRecruiter, async (req, res) => {
+  if (!mongoose.Types.ObjectId.isValid(req.params.id)) return res.status(400).json({ error: "Invalid application ID." });
+  const scheduledAt = new Date(req.body?.scheduledAt);
+  const mode = clean(req.body?.mode).toLowerCase();
+  const meetingLink = clean(req.body?.meetingLink);
+  const notes = clean(req.body?.notes);
+  if (!req.body?.scheduledAt || Number.isNaN(scheduledAt.getTime())) return res.status(400).json({ error: "Choose a valid interview date and time." });
+  if (!["online", "onsite"].includes(mode)) return res.status(400).json({ error: "Interview mode must be online or onsite." });
+  if (mode === "online" && meetingLink && !/^https?:\/\//i.test(meetingLink)) return res.status(400).json({ error: "Meeting link must start with http:// or https://." });
+  try {
+    const application = await Application.findById(req.params.id);
+    if (!application) return res.status(404).json({ error: "Application not found." });
+    const ListingModel = application.listingModel === "Job" ? Job : Internship;
+    const listing = await ListingModel.findOne({ _id: application.listingId, postedByUid: req.user.uid }).lean();
+    if (!listing) return res.status(403).json({ error: "You cannot manage this application." });
+    application.interview = { scheduledAt, mode, meetingLink, notes };
+    application.status = "interview";
+    await application.save();
+    const when = scheduledAt.toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" });
+    await createUserNotification({
+      userId: application.userId || application.user?.uid,
+      type: "interview_scheduled",
+      title: "Interview scheduled",
+      message: "Your interview for " + (listing.title || "the opportunity") + " at " + listing.company + " is scheduled for " + when + ".",
+      applicationId: application._id,
+    });
+    try {
+      await sendApplicationStatusEmail({
+        email: application.user?.email,
+        applicantName: application.user?.name,
+        listingTitle: listing.title,
+        company: listing.company,
+        status: "interview scheduled for " + when,
+      });
+    } catch (emailError) {
+      console.error("Interview saved, but email failed:", emailError.response?.data || emailError.message);
+    }
+    return res.status(200).json({ success: true, application });
+  } catch (error) {
+    console.error("Unable to schedule interview:", error);
+    return res.status(500).json({ error: "Unable to schedule interview." });
+  }
+});
+
 // Admin-only verification queue.
 router.get("/admin/pending", requireAdmin, async (req, res) => {
   try {
