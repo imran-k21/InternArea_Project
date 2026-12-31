@@ -18,6 +18,7 @@ export default function RecruiterDashboard() {
   const [loading, setLoading] = useState(true);
   const [publishing, setPublishing] = useState(false);
   const [showForm, setShowForm] = useState(false);
+  const [editingListingId, setEditingListingId] = useState(null);
   const [listing, setListing] = useState(initialListing);
   const [selectedListing, setSelectedListing] = useState(null);
   const [applicants, setApplicants] = useState([]);
@@ -48,8 +49,14 @@ export default function RecruiterDashboard() {
     if (!listing.title.trim()) return toast.error("Enter an opportunity title.");
     try {
       setPublishing(true);
-      await api.post("/api/recruiter/listings", listing);
-      toast.success("Opportunity published.");
+      if (editingListingId) {
+        await api.patch("/api/recruiter/listings/" + editingListingId, listing);
+        toast.success("Opportunity updated.");
+      } else {
+        await api.post("/api/recruiter/listings", listing);
+        toast.success("Opportunity published.");
+      }
+      setEditingListingId(null);
       setListing(initialListing);
       setShowForm(false);
       await loadDashboard();
@@ -128,10 +135,13 @@ export default function RecruiterDashboard() {
           <article><span>Published opportunities</span><strong>{dashboard.listings.length}</strong></article>
           <article><span>Total applications</span><strong>{dashboard.applicationCount}</strong></article>
           <article><span>Awaiting review</span><strong>{dashboard.pendingCount}</strong></article>
+          <article><span>Shortlisted</span><strong>{dashboard.shortlistedCount || 0}</strong></article>
+          <article><span>Interviews</span><strong>{dashboard.interviewCount || 0}</strong></article>
+          <article><span>Selected</span><strong>{dashboard.selectedCount || 0}</strong></article>
         </div>
 
         {showForm && <form className="recruiter-card recruiter-form" onSubmit={publishListing}>
-          <h2>Post a new opportunity</h2>
+          <h2>{editingListingId ? "Edit opportunity" : "Post a new opportunity"}</h2>
           <div className="recruiter-form-grid">
             <label>Opportunity type<select name="listingType" value={listing.listingType} onChange={updateListing}><option value="job">Full-time / Part-time job</option><option value="internship">Internship</option></select></label>
             <label>Title *<input name="title" value={listing.title} onChange={updateListing} required placeholder="e.g. React Developer Intern" /></label>
@@ -146,7 +156,7 @@ export default function RecruiterDashboard() {
           <label>Who can apply<textarea name="whoCanApply" rows="2" value={listing.whoCanApply} onChange={updateListing} /></label>
           <label>Perks (comma separated)<input name="perks" value={listing.perks} onChange={updateListing} placeholder="Certificate, Flexible hours" /></label>
           <label>Additional information<textarea name="additionalInfo" rows="2" value={listing.additionalInfo} onChange={updateListing} /></label>
-          <button className="recruiter-primary" disabled={publishing}>{publishing ? "Publishing..." : "Publish opportunity"}</button>
+          <button className="recruiter-primary" disabled={publishing}>{publishing ? "Saving..." : editingListingId ? "Save changes" : "Publish opportunity"}</button>
         </form>}
 
         <section className="recruiter-card">
