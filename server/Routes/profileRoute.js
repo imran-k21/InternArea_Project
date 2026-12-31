@@ -48,11 +48,11 @@ router.put("/me", requireUser, async (req, res) => {
     const updates = {
       name: req.user.name || "",
       email: req.user.email || "",
-      resumeUrl: String(req.body?.resumeUrl || "").trim(),
-      resumeName: String(req.body?.resumeName || "").trim(),
-      skills: Array.isArray(req.body?.skills) ? req.body.skills.map((skill) => String(skill).trim()).filter(Boolean).slice(0, 40) : [],
-      education: String(req.body?.education || "").trim(),
     };
+    if (Object.prototype.hasOwnProperty.call(req.body || {}, "resumeUrl")) updates.resumeUrl = String(req.body.resumeUrl || "").trim();
+    if (Object.prototype.hasOwnProperty.call(req.body || {}, "resumeName")) updates.resumeName = String(req.body.resumeName || "").trim();
+    if (Object.prototype.hasOwnProperty.call(req.body || {}, "skills")) updates.skills = Array.isArray(req.body.skills) ? req.body.skills.map((skill) => String(skill).trim()).filter(Boolean).slice(0, 40) : [];
+    if (Object.prototype.hasOwnProperty.call(req.body || {}, "education")) updates.education = String(req.body.education || "").trim();
     if (hasPhoneNumber) updates.phoneNumber = phoneNumber;
 
     const profile = await UserProfile.findOneAndUpdate(
