@@ -129,9 +129,6 @@ function Register() {
   const setFalseForStudent = () => {
     setStudent(true)
   }
-  const showLogin = () => {
-    setDivVisible(true)
-  }
   const closeLogin = () => {
     setDivVisible(false)
   }
