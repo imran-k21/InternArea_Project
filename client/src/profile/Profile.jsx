@@ -12,6 +12,10 @@ function Profile() {
 
   const [imageError, setImageError] = useState(false);
   const [phoneNumber, setPhoneNumber] = useState("");
+  const [resumeUrl, setResumeUrl] = useState("");
+  const [resumeName, setResumeName] = useState("");
+  const [skills, setSkills] = useState("");
+  const [education, setEducation] = useState("");
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
 
@@ -29,11 +33,11 @@ function Profile() {
 
         if (active) {
           const savedPhone = response.data.phoneNumber || "";
-          setPhoneNumber(
-            savedPhone.startsWith("+91")
-              ? savedPhone.slice(3)
-              : savedPhone
-          );
+          setPhoneNumber(savedPhone.startsWith("+91") ? savedPhone.slice(3) : savedPhone);
+          setResumeUrl(response.data.resumeUrl || "");
+          setResumeName(response.data.resumeName || "");
+          setSkills(Array.isArray(response.data.skills) ? response.data.skills.join(", ") : "");
+          setEducation(response.data.education || "");
         }
       } catch (error) {
         if (active) {
@@ -64,8 +68,20 @@ function Profile() {
     try {
       setSaving(true);
 
+      if (cleanPhone && !/^[6-9]\\d{9}$/.test(cleanPhone)) {
+        toast.error("Enter a valid 10-digit Indian mobile number.");
+        return;
+      }
+      if (resumeUrl && !/^https?:\\/\\//i.test(resumeUrl)) {
+        toast.error("Resume link must start with https:// or http://");
+        return;
+      }
       const response = await api.put("/api/profile/me", {
         phoneNumber: cleanPhone,
+        resumeUrl: resumeUrl.trim(),
+        resumeName: resumeName.trim(),
+        skills: skills.split(",").map((skill) => skill.trim()).filter(Boolean),
+        education: education.trim(),
       });
 
       const savedPhone = response.data.profile.phoneNumber;
@@ -174,6 +190,19 @@ function Profile() {
               {saving ? "Saving..." : "Save Mobile Number"}
             </button>
           </div>
+
+          <section className="mt-6 border-t pt-5">
+            <h3 className="text-lg font-bold text-gray-800">Career profile & resume</h3>
+            <p className="text-sm text-gray-500 mb-3">Add a shareable PDF link (Google Drive set to “Anyone with the link” works). Recruiters can view the resume attached to your applications.</p>
+            <label className="block text-sm font-bold mb-1" htmlFor="resumeName">Resume file name</label>
+            <input id="resumeName" className="w-full border rounded-lg p-2 mb-3" value={resumeName} onChange={(e) => setResumeName(e.target.value)} placeholder="Imran_Khan_Resume.pdf" />
+            <label className="block text-sm font-bold mb-1" htmlFor="resumeUrl">Resume URL</label>
+            <input id="resumeUrl" type="url" className="w-full border rounded-lg p-2 mb-3" value={resumeUrl} onChange={(e) => setResumeUrl(e.target.value)} placeholder="https://drive.google.com/..." />
+            <label className="block text-sm font-bold mb-1" htmlFor="profileSkills">Skills (comma separated)</label>
+            <input id="profileSkills" className="w-full border rounded-lg p-2 mb-3" value={skills} onChange={(e) => setSkills(e.target.value)} placeholder="React, Node.js, MongoDB" />
+            <label className="block text-sm font-bold mb-1" htmlFor="profileEducation">Education</label>
+            <textarea id="profileEducation" className="w-full border rounded-lg p-2 mb-3" rows="2" value={education} onChange={(e) => setEducation(e.target.value)} placeholder="Degree, college, graduation year" />
+          </section>
 
           <div className="profile-action-row">
             <Link to="/userApplication" className="profile-action-btn">
