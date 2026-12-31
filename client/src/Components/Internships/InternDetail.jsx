@@ -11,6 +11,7 @@ function InternDetail() {
   const [availability, setAvailability] = useState("immediate");
   const [noticePeriod, setNoticePeriod] = useState("");
   const [customResumeUrl, setCustomResumeUrl] = useState("");
+  const [customResumeFile, setCustomResumeFile] = useState(null);
   const [profileResumeUrl, setProfileResumeUrl] = useState("");
   const [profileResumeName, setProfileResumeName] = useState("");
   const navigate=useNavigate()
@@ -71,13 +72,21 @@ const id=params.get("q")
         alert("Please select your availability.");
         return;
       }
+      let submittedResumeUrl = customResumeUrl;
+      let submittedResumeName = profileResumeName;
+      if (customResumeFile) {
+        const uploaded = await uploadResumePdf(customResumeFile, user.uid);
+        submittedResumeUrl = uploaded.url;
+        submittedResumeName = uploaded.name;
+      }
       await api.post("/api/application", {
         coverLetter: textArea,
         listingId: id,
         listingType: "internship",
         availability,
         noticePeriod,
-        customResumeUrl: customResumeUrl.trim(),
+        customResumeUrl: submittedResumeUrl.trim(),
+        customResumeName: submittedResumeName,
       });
       alert("Application submitted successfully.");
       setDivVisible(false);
@@ -191,12 +200,13 @@ const id=params.get("q")
           <input className="block w-full border rounded-lg p-2 mt-1" value={noticePeriod} onChange={(e) => setNoticePeriod(e.target.value)} placeholder="e.g. 30 days / Can join after 15 January" />
         </label>
       )}
-      <p className='mt-5 font-semibold text-xl'>Resume</p>
-      {profileResumeUrl ? <p className="text-sm text-green-700">Current profile resume: {profileResumeName || "Resume"}</p> : <p className="text-sm text-amber-700">No resume saved in your profile yet. Add one from your Profile page.</p>}
-      <label className="block text-sm font-semibold mt-2">Resume link for this application
-        <input type="url" className="block w-full border rounded-lg p-2 mt-1" value={customResumeUrl} onChange={(e) => setCustomResumeUrl(e.target.value)} placeholder="Paste a public PDF / Google Drive link" />
+      <p className='mt-5 font-semibold text-xl'>Resume (PDF)</p>
+      {profileResumeUrl && !customResumeFile ? <p className="text-sm text-green-700">Profile resume available: <a className="underline" href={profileResumeUrl} target="_blank" rel="noreferrer">{profileResumeName || "View current resume"}</a></p> : <p className="text-sm text-amber-700">Choose a PDF resume to attach to this application.</p>}
+      <label className="block text-sm font-semibold mt-2">Upload or replace resume
+        <input type="file" accept="application/pdf,.pdf" className="block w-full border rounded-lg p-2 mt-1" onChange={(e) => setCustomResumeFile(e.target.files?.[0] || null)} />
       </label>
-      <small className="text-slate-500">This link is shared with the recruiter for this application. You can update your default resume in Profile.</small>
+      {customResumeFile && <small className="text-blue-700">Selected: {customResumeFile.name}</small>}
+      <small className="block text-slate-500 mt-1">PDF only, maximum 5 MB. Leave this empty to use your saved profile resume.</small>
       <p className='mt-5 font-semibold text-xl'>Cover letter</p>
       <p>Why should we hire you for this role?</p>
       <textarea name="coverLetter" id="text" value={textArea} onChange={(e)=>setTextArea(e.target.value)}></textarea>
