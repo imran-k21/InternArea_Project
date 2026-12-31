@@ -281,6 +281,7 @@ function Navbar() {
                           </button>
                         )}
                       </div>
+                      <p className="notification-swipe-hint">Swipe right to mark as read · swipe left to dismiss</p>
                       <div className="notification-list">
                         {notificationsLoading && notifications.length === 0 ? (
                           <p className="notification-empty">Loading notifications...</p>
