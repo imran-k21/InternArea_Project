@@ -15,6 +15,12 @@ const applicationSchema = new mongoose.Schema({
     enum: ["pending", "under_review", "shortlisted", "assessment", "interview", "selected", "accepted", "rejected"],
     default: "pending",
   },
+  interview: {
+    scheduledAt: { type: Date, default: null },
+    mode: { type: String, enum: ["online", "onsite"], default: "online" },
+    meetingLink: { type: String, default: "" },
+    notes: { type: String, default: "" },
+  },
 });
 
 module.exports = mongoose.models.Application || mongoose.model("Application", applicationSchema);
