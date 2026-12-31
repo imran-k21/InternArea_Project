@@ -7,6 +7,7 @@ const Job = require("../Model/Jobs");
 const Internship = require("../Model/Internship");
 const Application = require("../Model/Application");
 const { createUserNotification } = require("../Services/notificationService");
+const { sendApplicationStatusEmail } = require("../Services/emailService");
 const { requireUser, requireAdmin, requireRecruiter } = require("../Middleware/auth");
 
 const clean = (value) => String(value || "").trim();
@@ -274,6 +275,18 @@ router.patch("/applications/:id/status", requireRecruiter, async (req, res) => {
         message: `Your application for ${listing.title || "the opportunity"} at ${listing.company} moved to "${status.replace("_", " ")}".`,
         applicationId: application._id,
       });
+      try {
+        const emailResult = await sendApplicationStatusEmail({
+          email: application.user?.email,
+          applicantName: application.user?.name,
+          listingTitle: listing.title,
+          company: listing.company,
+          status: status.replace("_", " "),
+        });
+        console.log("Recruiter stage email notification:", emailResult);
+      } catch (emailError) {
+        console.error("Application stage saved, but email failed:", emailError.response?.data || emailError.message);
+      }
     }
 
     return res.status(200).json({ success: true, application });
