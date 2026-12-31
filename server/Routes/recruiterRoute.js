@@ -1,0 +1,248 @@
+const express = require("express");
+const mongoose = require("mongoose");
+const router = express.Router();
+
+const Recruiter = require("../Model/Recruiter");
+const Job = require("../Model/Jobs");
+const Internship = require("../Model/Internship");
+const Application = require("../Model/Application");
+const { requireUser, requireAdmin, requireRecruiter } = require("../Middleware/auth");
+
+const clean = (value) => String(value || "").trim();
+
+router.post("/register", requireUser, async (req, res) => {
+  try {
+    const body = req.body || {};
+    const companyName = clean(body.companyName);
+    const name = clean(body.name || req.user.name || req.user.email);
+    const email = clean(req.user.email || body.email).toLowerCase();
+
+    if (!companyName || !name || !email) {
+      return res.status(400).json({ error: "Your name, email and company name are required." });
+    }
+
+    const existing = await Recruiter.findOne({ uid: req.user.uid });
+    if (existing?.verificationStatus === "verified") {
+      return res.status(200).json({ recruiter: existing, message: "Your recruiter account is already verified." });
+    }
+
+    const recruiter = await Recruiter.findOneAndUpdate(
+      { uid: req.user.uid },
+      {
+        $set: {
+          name,
+          email,
+          companyName,
+          website: clean(body.website),
+          industry: clean(body.industry),
+          companySize: clean(body.companySize),
+          location: clean(body.location),
+          description: clean(body.description),
+          verificationStatus: "pending",
+          verificationNote: "",
+        },
+      },
+      { new: true, upsert: true, runValidators: true, setDefaultsOnInsert: true }
+    );
+
+    return res.status(201).json({
+      recruiter,
+      message: "Company profile submitted. An administrator must verify it before you can publish opportunities.",
+    });
+  } catch (error) {
+    console.error("Unable to submit recruiter profile:", error);
+    return res.status(500).json({ error: "Unable to submit company profile." });
+  }
+});
+
+router.get("/me", requireUser, async (req, res) => {
+  try {
+    const recruiter = await Recruiter.findOne({ uid: req.user.uid }).lean();
+    return res.status(200).json(recruiter);
+  } catch (error) {
+    return res.status(500).json({ error: "Unable to load recruiter profile." });
+  }
+});
+
+router.get("/dashboard", requireRecruiter, async (req, res) => {
+  try {
+    const [jobs, internships] = await Promise.all([
+      Job.find({ postedByUid: req.user.uid }).sort({ createAt: -1 }).lean(),
+      Internship.find({ postedByUid: req.user.uid }).sort({ createAt: -1 }).lean(),
+    ]);
+    const listingIds = [...jobs, ...internships].map((listing) => listing._id);
+    const applications = await Application.find({ listingId: { $in: listingIds } })
+      .sort({ createAt: -1 }).lean();
+
+    return res.status(200).json({
+      recruiter: req.recruiter,
+      listings: [
+        ...jobs.map((item) => ({ ...item, listingType: "job" })),
+        ...internships.map((item) => ({ ...item, listingType: "internship" })),
+      ].sort((a, b) => new Date(b.createAt) - new Date(a.createAt)),
+      applicationCount: applications.length,
+      pendingCount: applications.filter((item) => ["pending", "under_review"].includes(item.status)).length,
+    });
+  } catch (error) {
+    console.error("Unable to load recruiter dashboard:", error);
+    return res.status(500).json({ error: "Unable to load recruiter dashboard." });
+  }
+});
+
+router.post("/listings", requireRecruiter, async (req, res) => {
+  try {
+    const body = req.body || {};
+    const type = clean(body.listingType).toLowerCase();
+    const title = clean(body.title);
+    if (!["job", "internship"].includes(type) || !title) {
+      return res.status(400).json({ error: "Choose a listing type and enter a title." });
+    }
+
+    const common = {
+      title,
+      company: req.recruiter.companyName,
+      location: clean(body.location || req.recruiter.location),
+      category: clean(body.category),
+      aboutCompany: req.recruiter.description,
+      Whocanapply: clean(body.whoCanApply),
+      perks: Array.isArray(body.perks) ? body.perks : clean(body.perks).split(",").map((x) => x.trim()).filter(Boolean),
+      numberOfopning: clean(body.openings),
+      AdditionalInfo: clean(body.additionalInfo),
+      StartDate: clean(body.startDate),
+      postedByUid: req.user.uid,
+      recruiterId: req.recruiter._id,
+      listingStatus: "active",
+    };
+
+    let listing;
+    if (type === "job") {
+      listing = await Job.create({
+        ...common,
+        Experience: clean(body.experience),
+        aboutJob: clean(body.description),
+        CTC: clean(body.compensation),
+      });
+    } else {
+      listing = await Internship.create({
+        ...common,
+        Duration: clean(body.duration),
+        aboutInternship: clean(body.description),
+        stipend: clean(body.compensation),
+      });
+    }
+
+    return res.status(201).json({ listing, message: "Opportunity published successfully." });
+  } catch (error) {
+    console.error("Unable to create recruiter listing:", error);
+    return res.status(500).json({ error: "Unable to publish opportunity." });
+  }
+});
+
+router.patch("/listings/:id/status", requireRecruiter, async (req, res) => {
+  if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+    return res.status(400).json({ error: "Invalid listing ID." });
+  }
+  const status = clean(req.body?.status).toLowerCase();
+  if (!["active", "closed"].includes(status)) {
+    return res.status(400).json({ error: "Listing status must be active or closed." });
+  }
+  try {
+    const filter = { _id: req.params.id, postedByUid: req.user.uid };
+    const [job, internship] = await Promise.all([
+      Job.findOneAndUpdate(filter, { $set: { listingStatus: status } }, { new: true }),
+      Internship.findOneAndUpdate(filter, { $set: { listingStatus: status } }, { new: true }),
+    ]);
+    const listing = job || internship;
+    if (!listing) return res.status(404).json({ error: "Opportunity not found." });
+    return res.status(200).json(listing);
+  } catch (error) {
+    return res.status(500).json({ error: "Unable to update opportunity." });
+  }
+});
+
+router.get("/listings/:id/applications", requireRecruiter, async (req, res) => {
+  if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+    return res.status(400).json({ error: "Invalid listing ID." });
+  }
+  try {
+    const filter = { _id: req.params.id, postedByUid: req.user.uid };
+    const [job, internship] = await Promise.all([
+      Job.findOne(filter).select("_id").lean(),
+      Internship.findOne(filter).select("_id").lean(),
+    ]);
+    if (!job && !internship) return res.status(404).json({ error: "Opportunity not found." });
+
+    const applications = await Application.find({ listingId: req.params.id }).sort({ createAt: -1 }).lean();
+    return res.status(200).json(applications);
+  } catch (error) {
+    return res.status(500).json({ error: "Unable to load applicants." });
+  }
+});
+
+router.patch("/applications/:id/status", requireRecruiter, async (req, res) => {
+  if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+    return res.status(400).json({ error: "Invalid application ID." });
+  }
+  const allowed = ["under_review", "shortlisted", "assessment", "interview", "selected", "rejected"];
+  const status = clean(req.body?.status).toLowerCase();
+  if (!allowed.includes(status)) {
+    return res.status(400).json({ error: "Choose a valid application stage." });
+  }
+  try {
+    const application = await Application.findById(req.params.id);
+    if (!application) return res.status(404).json({ error: "Application not found." });
+
+    const ListingModel = application.listingModel === "Job" ? Job : Internship;
+    const listing = await ListingModel.findOne({
+      _id: application.listingId,
+      postedByUid: req.user.uid,
+    }).lean();
+    if (!listing) return res.status(403).json({ error: "You cannot manage this application." });
+
+    application.status = status;
+    await application.save();
+    return res.status(200).json({ success: true, application });
+  } catch (error) {
+    console.error("Unable to update recruiter application:", error);
+    return res.status(500).json({ error: "Unable to update application." });
+  }
+});
+
+// Admin-only verification queue.
+router.get("/admin/pending", requireAdmin, async (req, res) => {
+  try {
+    const recruiters = await Recruiter.find({ verificationStatus: "pending" }).sort({ createdAt: 1 }).lean();
+    return res.status(200).json(recruiters);
+  } catch (error) {
+    return res.status(500).json({ error: "Unable to load verification requests." });
+  }
+});
+
+router.patch("/admin/:id/verification", requireAdmin, async (req, res) => {
+  if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+    return res.status(400).json({ error: "Invalid recruiter ID." });
+  }
+  const status = clean(req.body?.status).toLowerCase();
+  if (!["verified", "rejected"].includes(status)) {
+    return res.status(400).json({ error: "Verification status must be verified or rejected." });
+  }
+  try {
+    const recruiter = await Recruiter.findByIdAndUpdate(
+      req.params.id,
+      {
+        $set: {
+          verificationStatus: status,
+          verificationNote: clean(req.body?.note),
+          verifiedAt: status === "verified" ? new Date() : null,
+        },
+      },
+      { new: true, runValidators: true }
+    );
+    if (!recruiter) return res.status(404).json({ error: "Recruiter not found." });
+    return res.status(200).json({ recruiter });
+  } catch (error) {
+    return res.status(500).json({ error: "Unable to update recruiter verification." });
+  }
+});
+
+module.exports = router;
