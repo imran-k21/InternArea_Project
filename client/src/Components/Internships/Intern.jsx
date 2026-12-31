@@ -25,8 +25,14 @@ const location = useLocation();
   useEffect(()=>{
     const fetchData= async()=>{
         try {
-        const response= await api.get(`/api/internship`)
-        setInternData(response.data)
+        const response = await api.get("/api/internship");
+        if (!Array.isArray(response.data)) {
+          console.error("Invalid internships API response:", response.data);
+          setInternData([]);
+          setFilterInternship([]);
+          return;
+        }
+        setInternData(response.data);
         console.log(response.data)
     } catch (error) {
            console.log(error) 
@@ -57,7 +63,7 @@ fetchData();
       const categoryTerm = category.toLowerCase();
       const locationTerm = location.toLowerCase();
 
-        const filterData = InternData.filter(
+        const filterData = (Array.isArray(InternData) ? InternData : []).filter(
           (internship) =>
             (
               internship.category?.toLowerCase().includes(categoryTerm) ||

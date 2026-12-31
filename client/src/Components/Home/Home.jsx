@@ -15,7 +15,12 @@ function Home() {
   useEffect(()=>{
     const fetchData=async()=>{
       try{
-        const response=await api.get(`/api/internship`)
+        const response = await api.get("/api/internship");
+        if (!Array.isArray(response.data)) {
+          console.error("Invalid internships API response:", response.data);
+          setInternshipData([]);
+          return;
+        }
         setInternshipData(response.data)
       }catch(error){
         console.log(error)
@@ -24,7 +29,7 @@ function Home() {
     fetchData()
    },[])
 
-  const filterInternShips = internshipData.filter(
+  const filterInternShips = (Array.isArray(internshipData) ? internshipData : []).filter(
     (item) => !selectedCategory || item.category === selectedCategory
   );
 

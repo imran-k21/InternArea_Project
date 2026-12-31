@@ -8,7 +8,12 @@ function Job() {
   useEffect(()=>{
     const fetchData=async()=>{
       try{
-        const response=await api.get(`/api/job`)
+        const response = await api.get("/api/job");
+        if (!Array.isArray(response.data)) {
+          console.error("Invalid jobs API response:", response.data);
+          setJobData([]);
+          return;
+        }
         setJobData(response.data)
       }catch(error){
         console.log(error)
@@ -22,7 +27,7 @@ function Job() {
     const step = 100;
     sideScrollJob(contianer, direction, 25, step, 10);
   };
-  const filterJobs = JobData.filter(
+  const filterJobs = (Array.isArray(JobData) ? JobData : []).filter(
       (item) => !selectedCategory || item.category === selectedCategory
     );
   return <div>

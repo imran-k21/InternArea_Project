@@ -30,13 +30,19 @@ function JobAvl() {
   const clearAllFilters = () => {
     setSearchCategory("");
     setSearchLocation("");
-    setFilterJob(JobData);
+    setFilterJob(Array.isArray(JobData) ? JobData : []);
   };
   const[JobData,setJobData]=useState([]);
   useEffect(()=>{
     const fetchData=async()=>{
       try{
-        const response=await api.get(`/api/job`)
+        const response = await api.get("/api/job");
+        if (!Array.isArray(response.data)) {
+          console.error("Invalid jobs API response:", response.data);
+          setJobData([]);
+          setFilterJob([]);
+          return;
+        }
         setJobData(response.data)
       }catch(error){
         console.log(error)
@@ -46,7 +52,7 @@ function JobAvl() {
    },[])
 
   const filterJobs = useCallback((category, location) => {
-    const filterData = JobData.filter(
+    const filterData = (Array.isArray(JobData) ? JobData : []).filter(
       (Job) =>
         (
           Job.category?.toLowerCase().includes(category.toLowerCase()) ||
