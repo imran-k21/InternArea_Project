@@ -8,6 +8,11 @@ function JobDetail() {
   const user=useSelector(selectUser)
   const [isDivVisible,setDivVisible]=useState(false)
   const [textArea,setTextArea]=useState("");
+  const [availability, setAvailability] = useState("immediate");
+  const [noticePeriod, setNoticePeriod] = useState("");
+  const [customResumeUrl, setCustomResumeUrl] = useState("");
+  const [profileResumeUrl, setProfileResumeUrl] = useState("");
+  const [profileResumeName, setProfileResumeName] = useState("");
   const navigate=useNavigate()
   let search=window.location.search;
   const params=new URLSearchParams(search);
@@ -17,6 +22,16 @@ const id=params.get("q")
   const [data,setData]=useState({})
   const [loadError,setLoadError]=useState("")
   const [isSubmitting,setIsSubmitting]=useState(false)
+  useEffect(() => {
+    if (user?.uid && isDivVisible) {
+      api.get("/api/profile/me").then(({ data: profile }) => {
+        setProfileResumeUrl(profile.resumeUrl || "");
+        setProfileResumeName(profile.resumeName || "");
+        setCustomResumeUrl(profile.resumeUrl || "");
+      }).catch(() => {});
+    }
+  }, [user?.uid, isDivVisible]);
+
   useEffect(() => {
     if (!id) {
       setLoadError("The listing ID is missing.");
@@ -52,14 +67,23 @@ const id=params.get("q")
     }
     setIsSubmitting(true);
     try {
+      if (!availability) {
+        alert("Please select your availability.");
+        return;
+      }
       await api.post("/api/application", {
         coverLetter: textArea,
         listingId: id,
         listingType: "job",
+        availability,
+        noticePeriod,
+        customResumeUrl: customResumeUrl.trim(),
       });
       alert("Application submitted successfully.");
       setDivVisible(false);
       setTextArea("");
+      setAvailability("immediate");
+      setNoticePeriod("");
       navigate("/jobs");
     } catch (error) {
       alert(error.response?.data?.error || "Unable to submit your application. Please try again.");
@@ -152,66 +176,29 @@ const id=params.get("q")
       <p className='font-semibold text-xl'>Your resume</p>
       <small>your current resume will be submitted along with the application</small>
 
+      <p className='mt-5 font-semibold text-xl'>Your availability</p>
+      <p className='text-sm text-slate-500 mb-2'>Select the option that best describes when you can join.</p>
+      <div className="grid gap-2">
+        <label><input type="radio" name="availability" value="immediate" checked={availability === "immediate"} onChange={(e) => setAvailability(e.target.value)} /> Available to join immediately</label>
+        <label><input type="radio" name="availability" value="serving_notice" checked={availability === "serving_notice"} onChange={(e) => setAvailability(e.target.value)} /> Currently serving notice period</label>
+        <label><input type="radio" name="availability" value="notice_required" checked={availability === "notice_required"} onChange={(e) => setAvailability(e.target.value)} /> Need to serve notice period</label>
+        <label><input type="radio" name="availability" value="other" checked={availability === "other"} onChange={(e) => setAvailability(e.target.value)} /> Other</label>
+      </div>
+      {(availability === "serving_notice" || availability === "notice_required" || availability === "other") && (
+        <label className="block mt-3 text-sm font-semibold">Notice period / availability details
+          <input className="block w-full border rounded-lg p-2 mt-1" value={noticePeriod} onChange={(e) => setNoticePeriod(e.target.value)} placeholder="e.g. 30 days / Can join after 15 January" />
+        </label>
+      )}
+      <p className='mt-5 font-semibold text-xl'>Resume</p>
+      {profileResumeUrl ? <p className="text-sm text-green-700">Current profile resume: {profileResumeName || "Resume"}</p> : <p className="text-sm text-amber-700">No resume saved in your profile yet. Add one from your Profile page.</p>}
+      <label className="block text-sm font-semibold mt-2">Resume link for this application
+        <input type="url" className="block w-full border rounded-lg p-2 mt-1" value={customResumeUrl} onChange={(e) => setCustomResumeUrl(e.target.value)} placeholder="Paste a public PDF / Google Drive link" />
+      </label>
+      <small className="text-slate-500">This link is shared with the recruiter for this application. You can update your default resume in Profile.</small>
       <p className='mt-5 font-semibold text-xl'>Cover letter</p>
-      <br />
-      <p>why should we hire for this role?</p>
-      <textarea name="coverLetter" placeholder='' id="text"  value={textArea} onChange={(e)=>setTextArea(e.target.value)}></textarea>
-      <p className='mt-5 font-semibold text-xl'>Your availiblity</p>
-      <p>confirme your availiblity</p>
+      <p>Why should we hire you for this role?</p>
+      <textarea name="coverLetter" id="text" value={textArea} onChange={(e)=>setTextArea(e.target.value)}></textarea>
 
-    </div>
-    <div>
-        <label>
-          <input
-            type="radio"
-            value="Yes, I am available to join immediately"
-           
-          
-          />
-          Yes, I am available to join immediately
-        </label>
-      </div>
-
-      <div>
-        <label>
-          <input
-            type="radio"
-            value="No, I am currently on notice period"
-           
-          
-          />
-          No, I am currently on notice period
-        </label>
-      </div>
-
-      <div>
-        <label>
-          <input
-            type="radio"
-            value="No, I will have to serve notice period"
-          
-           
-          />
-          No, I will have to serve notice period
-        </label>
-      </div>
-
-      <div>
-        <label>
-          <input
-            type="radio"
-            value="Other"
-            
-       
-          />
-          Other <span className='text-slate-500'>
-          (Please specify your availability)  </span> 
-        </label>
-      </div>
-      <p className='mt-5 font-semibold text-xl'>Custom resume <span className='text-slate-500'>(Optional)</span></p>
-      <small className='text-slate-500'>Employer can download and view this resume</small>
-
- 
       <div className="submit flex justify-center">
         {user?(
     <button className='submit-btn' onClick={submitApplication} disabled={isSubmitting}>{isSubmitting ? "Submitting..." : "Submit application"}</button>
