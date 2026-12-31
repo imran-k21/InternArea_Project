@@ -68,7 +68,7 @@ router.put("/me", requireUser, async (req, res) => {
     );
 
     return res.status(200).json({
-      message: "Mobile number updated successfully",
+      message: "Profile updated successfully",
       profile,
     });
   } catch (error) {
