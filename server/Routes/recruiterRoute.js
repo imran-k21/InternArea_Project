@@ -75,6 +75,11 @@ router.get("/dashboard", requireRecruiter, async (req, res) => {
     const applications = await Application.find({ listingId: { $in: listingIds } })
       .sort({ createAt: -1 }).lean();
 
+    const statusCounts = applications.reduce((counts, item) => {
+      const key = item.status || "pending";
+      counts[key] = (counts[key] || 0) + 1;
+      return counts;
+    }, {});
     return res.status(200).json({
       recruiter: req.recruiter,
       listings: [
@@ -83,6 +88,11 @@ router.get("/dashboard", requireRecruiter, async (req, res) => {
       ].sort((a, b) => new Date(b.createAt) - new Date(a.createAt)),
       applicationCount: applications.length,
       pendingCount: applications.filter((item) => ["pending", "under_review"].includes(item.status)).length,
+      shortlistedCount: statusCounts.shortlisted || 0,
+      interviewCount: statusCounts.interview || 0,
+      selectedCount: statusCounts.selected || 0,
+      rejectedCount: statusCounts.rejected || 0,
+      statusCounts,
     });
   } catch (error) {
     console.error("Unable to load recruiter dashboard:", error);
@@ -136,6 +146,58 @@ router.post("/listings", requireRecruiter, async (req, res) => {
   } catch (error) {
     console.error("Unable to create recruiter listing:", error);
     return res.status(500).json({ error: "Unable to publish opportunity." });
+  }
+});
+
+router.patch("/listings/:id", requireRecruiter, async (req, res) => {
+  if (!mongoose.Types.ObjectId.isValid(req.params.id)) return res.status(400).json({ error: "Invalid listing ID." });
+  try {
+    const body = req.body || {};
+    const update = {
+      title: clean(body.title), location: clean(body.location), category: clean(body.category),
+      Whocanapply: clean(body.whoCanApply),
+      perks: Array.isArray(body.perks) ? body.perks : clean(body.perks).split(",").map((x) => x.trim()).filter(Boolean),
+      numberOfopning: clean(body.openings), AdditionalInfo: clean(body.additionalInfo), StartDate: clean(body.startDate),
+    };
+    if (!update.title) return res.status(400).json({ error: "Opportunity title is required." });
+    const filter = { _id: req.params.id, postedByUid: req.user.uid };
+    let listing = await Job.findOne(filter);
+    if (listing) {
+      Object.assign(listing, update, { Experience: clean(body.experience), aboutJob: clean(body.description), CTC: clean(body.compensation) });
+      await listing.save();
+    } else {
+      listing = await Internship.findOne(filter);
+      if (!listing) return res.status(404).json({ error: "Opportunity not found." });
+      Object.assign(listing, update, { Duration: clean(body.duration), aboutInternship: clean(body.description), stipend: clean(body.compensation) });
+      await listing.save();
+    }
+    return res.status(200).json({ listing, message: "Opportunity updated successfully." });
+  } catch (error) {
+    console.error("Unable to edit recruiter listing:", error);
+    return res.status(500).json({ error: "Unable to update opportunity." });
+  }
+});
+
+router.get("/company/:id", async (req, res) => {
+  if (!mongoose.Types.ObjectId.isValid(req.params.id)) return res.status(400).json({ error: "Invalid company profile." });
+  try {
+    const recruiter = await Recruiter.findOne({ _id: req.params.id, verificationStatus: "verified" })
+      .select("companyName website industry companySize location description verifiedAt").lean();
+    if (!recruiter) return res.status(404).json({ error: "Verified company profile not found." });
+    const [jobs, internships] = await Promise.all([
+      Job.find({ recruiterId: recruiter._id, listingStatus: { $ne: "closed" } }).sort({ createAt: -1 }).lean(),
+      Internship.find({ recruiterId: recruiter._id, listingStatus: { $ne: "closed" } }).sort({ createAt: -1 }).lean(),
+    ]);
+    return res.status(200).json({
+      company: recruiter,
+      opportunities: [
+        ...jobs.map((item) => ({ ...item, listingType: "job" })),
+        ...internships.map((item) => ({ ...item, listingType: "internship" })),
+      ].sort((a, b) => new Date(b.createAt) - new Date(a.createAt)),
+    });
+  } catch (error) {
+    console.error("Unable to load public company profile:", error);
+    return res.status(500).json({ error: "Unable to load company profile." });
   }
 });
 
