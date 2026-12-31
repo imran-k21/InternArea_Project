@@ -82,7 +82,7 @@ function Profile() {
     try {
       setProfileSaving(true);
       const cleanResumeUrl = resumeUrl.trim();
-      if (cleanResumeUrl && !/^https?:\/\//i.test(cleanResumeUrl)) {
+      if (cleanResumeUrl && !(cleanResumeUrl.startsWith("https://") || cleanResumeUrl.startsWith("http://"))) {
         toast.error("Enter a valid Google Drive sharing URL.");
         return;
       }
