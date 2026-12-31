@@ -262,7 +262,7 @@ router.patch("/applications/:id/status", requireRecruiter, async (req, res) => {
   if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
     return res.status(400).json({ error: "Invalid application ID." });
   }
-  const allowed = ["under_review", "shortlisted", "assessment", "interview", "selected", "rejected"];
+  const allowed = ["pending", "under_review", "shortlisted", "assessment", "interview", "selected", "rejected"];
   const status = clean(req.body?.status).toLowerCase();
   if (!allowed.includes(status)) {
     return res.status(400).json({ error: "Choose a valid application stage." });
