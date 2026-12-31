@@ -154,8 +154,35 @@ function requireAdmin(req, res, next) {
   return next();
 }
 
+async function requireRecruiter(req, res, next) {
+  const token = getBearerToken(req);
+  if (!token) return res.status(401).json({ error: "Authentication required" });
+
+  try {
+    req.user = await verifyFirebaseToken(token);
+    const Recruiter = require("../Model/Recruiter");
+    const recruiter = await Recruiter.findOne({ uid: req.user.uid });
+    if (!recruiter) {
+      return res.status(403).json({ error: "Submit your company profile to request recruiter access." });
+    }
+    if (recruiter.verificationStatus !== "verified") {
+      return res.status(403).json({
+        error: recruiter.verificationStatus === "rejected"
+          ? "Your company verification was rejected. Please contact support."
+          : "Your company profile is awaiting admin verification.",
+        verificationStatus: recruiter.verificationStatus,
+      });
+    }
+    req.recruiter = recruiter;
+    return next();
+  } catch (error) {
+    return res.status(401).json({ error: "Invalid or expired user session" });
+  }
+}
+
 module.exports = {
   requireUser,
+  requireRecruiter,
   requireAdmin,
   createAdminToken,
   verifyFirebaseToken,
