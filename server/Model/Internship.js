@@ -14,6 +14,9 @@ const InternshipSchema = new mongoose.Schema({
   AdditionalInfo: { type: String, default: "" },
   stipend: { type: String, default: "" },
   StartDate: { type: String, default: "" },
+  postedByUid: { type: String, default: "", index: true },
+  recruiterId: { type: mongoose.Schema.Types.ObjectId, ref: "Recruiter", default: null },
+  listingStatus: { type: String, enum: ["active", "closed"], default: "active", index: true },
   createAt: { type: Date, default: Date.now },
 });
 
