@@ -25,6 +25,9 @@ import DetailApplication from './Application/DetailApplication';
 import UserApplication from './profile/UserApplication';
 import DetailApplicationUser from './Application/DetailApplicationUser';
 import AdminRoute from './Admin/AdminRoute';
+import RecruiterRegister from './Recruiter/RecruiterRegister';
+import RecruiterDashboard from './Recruiter/RecruiterDashboard';
+import RecruiterVerification from './Recruiter/RecruiterVerification';
 function App() {
   const dispatch=useDispatch();
   const navigate = useNavigate();
@@ -68,6 +71,9 @@ function App() {
       <Routes>
         <Route path='/' element={<Home />} />
         <Route path='/register' element={<Register />} />
+        <Route path='/recruiter/register' element={<RecruiterRegister />} />
+        <Route path='/recruiter/dashboard' element={<RecruiterDashboard />} />
+        <Route path='/admin/recruiters' element={<AdminRoute><RecruiterVerification /></AdminRoute>} />
         <Route path='/internships' element={<Intern />} />
         <Route path='/jobs' element={<JobAvl />} />
         <Route path='/job_detail' element={<JobDetail />}/>
