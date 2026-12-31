@@ -1,0 +1,175 @@
+import React, { useCallback, useEffect, useState } from "react";
+import { Link } from "react-router-dom";
+import { toast } from "react-toastify";
+import api from "../api";
+import "./recruiter.css";
+
+const initialListing = {
+  listingType: "job", title: "", category: "", location: "", description: "",
+  experience: "", duration: "", compensation: "", openings: "1",
+  whoCanApply: "", perks: "", startDate: "", additionalInfo: "",
+};
+
+const stages = ["under_review", "shortlisted", "assessment", "interview", "selected", "rejected"];
+
+export default function RecruiterDashboard() {
+  const [profile, setProfile] = useState(null);
+  const [dashboard, setDashboard] = useState({ listings: [], applicationCount: 0, pendingCount: 0 });
+  const [loading, setLoading] = useState(true);
+  const [publishing, setPublishing] = useState(false);
+  const [showForm, setShowForm] = useState(false);
+  const [listing, setListing] = useState(initialListing);
+  const [selectedListing, setSelectedListing] = useState(null);
+  const [applicants, setApplicants] = useState([]);
+  const [applicantsLoading, setApplicantsLoading] = useState(false);
+
+  const loadDashboard = useCallback(async () => {
+    try {
+      const me = await api.get("/api/recruiter/me");
+      setProfile(me.data);
+      if (me.data?.verificationStatus === "verified") {
+        const result = await api.get("/api/recruiter/dashboard");
+        setDashboard(result.data);
+      }
+    } catch (error) {
+      if (error.response?.status === 401) toast.error("Please sign in again.");
+      else toast.error(error.response?.data?.error || "Unable to load recruiter workspace.");
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => { loadDashboard(); }, [loadDashboard]);
+
+  const updateListing = (event) => setListing((current) => ({ ...current, [event.target.name]: event.target.value }));
+
+  const publishListing = async (event) => {
+    event.preventDefault();
+    if (!listing.title.trim()) return toast.error("Enter an opportunity title.");
+    try {
+      setPublishing(true);
+      await api.post("/api/recruiter/listings", listing);
+      toast.success("Opportunity published.");
+      setListing(initialListing);
+      setShowForm(false);
+      await loadDashboard();
+    } catch (error) {
+      toast.error(error.response?.data?.error || "Unable to publish opportunity.");
+    } finally {
+      setPublishing(false);
+    }
+  };
+
+  const toggleListing = async (item) => {
+    const nextStatus = item.listingStatus === "closed" ? "active" : "closed";
+    try {
+      await api.patch(`/api/recruiter/listings/${item._id}/status`, { status: nextStatus });
+      toast.success(nextStatus === "active" ? "Opportunity reopened." : "Opportunity closed.");
+      await loadDashboard();
+    } catch (error) {
+      toast.error(error.response?.data?.error || "Unable to update opportunity.");
+    }
+  };
+
+  const viewApplicants = async (item) => {
+    setSelectedListing(item);
+    setApplicants([]);
+    setApplicantsLoading(true);
+    try {
+      const response = await api.get(`/api/recruiter/listings/${item._id}/applications`);
+      setApplicants(response.data);
+    } catch (error) {
+      toast.error(error.response?.data?.error || "Unable to load applicants.");
+    } finally {
+      setApplicantsLoading(false);
+    }
+  };
+
+  const updateApplicationStage = async (applicationId, status) => {
+    try {
+      await api.patch(`/api/recruiter/applications/${applicationId}/status`, { status });
+      setApplicants((current) => current.map((item) => item._id === applicationId ? { ...item, status } : item));
+      toast.success("Application stage updated.");
+      await loadDashboard();
+    } catch (error) {
+      toast.error(error.response?.data?.error || "Unable to update application.");
+    }
+  };
+
+  if (loading) return <main className="recruiter-page"><section className="recruiter-card">Loading recruiter workspace...</section></main>;
+
+  if (!profile) {
+    return <main className="recruiter-page"><section className="recruiter-card recruiter-narrow"><h1>No company profile yet</h1><p>Register your company to request recruiter access.</p><Link className="recruiter-primary-link" to="/recruiter/register">Create company profile</Link></section></main>;
+  }
+
+  if (profile.verificationStatus !== "verified") {
+    return (
+      <main className="recruiter-page">
+        <section className="recruiter-card recruiter-narrow">
+          <span className="recruiter-eyebrow">Company verification</span>
+          <h1>{profile.companyName}</h1>
+          <span className={`recruiter-status status-${profile.verificationStatus}`}>{profile.verificationStatus}</span>
+          <p>{profile.verificationStatus === "pending" ? "Your company profile has been submitted. Our admin team will review it before enabling job and internship publishing." : "Your company profile needs attention. Please contact InternArea support for the next steps."}</p>
+          {profile.website && <p>Website: <a href={profile.website} target="_blank" rel="noreferrer">{profile.website}</a></p>}
+        </section>
+      </main>
+    );
+  }
+
+  return (
+    <main className="recruiter-page">
+      <section className="recruiter-shell">
+        <header className="recruiter-heading">
+          <div><span className="recruiter-eyebrow">Recruiter workspace</span><h1>Welcome, {profile.companyName}</h1><p>Publish opportunities and manage your candidate pipeline.</p></div>
+          <button className="recruiter-primary" onClick={() => setShowForm((value) => !value)}>{showForm ? "Close form" : "＋ Post an opportunity"}</button>
+        </header>
+
+        <div className="recruiter-stats">
+          <article><span>Published opportunities</span><strong>{dashboard.listings.length}</strong></article>
+          <article><span>Total applications</span><strong>{dashboard.applicationCount}</strong></article>
+          <article><span>Awaiting review</span><strong>{dashboard.pendingCount}</strong></article>
+        </div>
+
+        {showForm && <form className="recruiter-card recruiter-form" onSubmit={publishListing}>
+          <h2>Post a new opportunity</h2>
+          <div className="recruiter-form-grid">
+            <label>Opportunity type<select name="listingType" value={listing.listingType} onChange={updateListing}><option value="job">Full-time / Part-time job</option><option value="internship">Internship</option></select></label>
+            <label>Title *<input name="title" value={listing.title} onChange={updateListing} required placeholder="e.g. React Developer Intern" /></label>
+            <label>Category<input name="category" value={listing.category} onChange={updateListing} placeholder="Engineering" /></label>
+            <label>Location<input name="location" value={listing.location} onChange={updateListing} placeholder="Remote / Bengaluru" /></label>
+            {listing.listingType === "job" ? <label>Experience<input name="experience" value={listing.experience} onChange={updateListing} placeholder="0–2 years" /></label> : <label>Duration<input name="duration" value={listing.duration} onChange={updateListing} placeholder="3 months" /></label>}
+            <label>{listing.listingType === "job" ? "Salary / CTC" : "Stipend"}<input name="compensation" value={listing.compensation} onChange={updateListing} placeholder="₹20,000 per month" /></label>
+            <label>Number of openings<input name="openings" value={listing.openings} onChange={updateListing} /></label>
+            <label>Start date<input name="startDate" value={listing.startDate} onChange={updateListing} placeholder="Immediately" /></label>
+          </div>
+          <label>Opportunity description<textarea name="description" rows="4" value={listing.description} onChange={updateListing} /></label>
+          <label>Who can apply<textarea name="whoCanApply" rows="2" value={listing.whoCanApply} onChange={updateListing} /></label>
+          <label>Perks (comma separated)<input name="perks" value={listing.perks} onChange={updateListing} placeholder="Certificate, Flexible hours" /></label>
+          <label>Additional information<textarea name="additionalInfo" rows="2" value={listing.additionalInfo} onChange={updateListing} /></label>
+          <button className="recruiter-primary" disabled={publishing}>{publishing ? "Publishing..." : "Publish opportunity"}</button>
+        </form>}
+
+        <section className="recruiter-card">
+          <h2>Your opportunities</h2>
+          {dashboard.listings.length === 0 ? <p>You haven't posted any opportunities yet.</p> : <div className="recruiter-listings">
+            {dashboard.listings.map((item) => <article className="recruiter-listing" key={item._id}>
+              <div><span className="recruiter-eyebrow">{item.listingType}</span><h3>{item.title}</h3><p>{item.location || "Location not specified"} · {item.category || "General"}</p><span className={`recruiter-status status-${item.listingStatus || "active"}`}>{item.listingStatus || "active"}</span></div>
+              <div className="recruiter-actions"><button onClick={() => viewApplicants(item)}>View applicants</button><button className="recruiter-secondary" onClick={() => toggleListing(item)}>{item.listingStatus === "closed" ? "Reopen" : "Close listing"}</button></div>
+            </article>)}
+          </div>}
+        </section>
+
+        {selectedListing && <section className="recruiter-card">
+          <div className="recruiter-section-heading"><div><span className="recruiter-eyebrow">Candidate pipeline</span><h2>Applicants for {selectedListing.title}</h2></div><button className="recruiter-secondary" onClick={() => setSelectedListing(null)}>Close</button></div>
+          {applicantsLoading ? <p>Loading applicants...</p> : applicants.length === 0 ? <p>No applications received for this opportunity yet.</p> : <div className="recruiter-applicants">
+            {applicants.map((applicant) => <article key={applicant._id}>
+              <div><strong>{applicant.user?.name || "Applicant"}</strong><p>{applicant.user?.email || "No email"} · {applicant.user?.phoneNumber || "No phone"}</p><small>Applied {new Date(applicant.createAt).toLocaleDateString()}</small></div>
+              <label>Stage<select value={applicant.status} onChange={(event) => updateApplicationStage(applicant._id, event.target.value)}><option value="pending">Pending</option>{stages.map((stage) => <option key={stage} value={stage}>{stage.replace("_", " ")}</option>)}</select></label>
+              <details><summary>Cover letter</summary><p>{applicant.coverLetter}</p></details>
+            </article>)}
+          </div>}
+        </section>}
+      </section>
+    </main>
+  );
+}
