@@ -74,6 +74,10 @@ const id=params.get("q")
       }
       let submittedResumeUrl = customResumeUrl;
       let submittedResumeName = profileResumeName;
+      if (!customResumeFile && !submittedResumeUrl) {
+        alert("Please upload a PDF resume before submitting your application.");
+        return;
+      }
       if (customResumeFile) {
         const uploaded = await uploadResumePdf(customResumeFile, user.uid);
         submittedResumeUrl = uploaded.url;
