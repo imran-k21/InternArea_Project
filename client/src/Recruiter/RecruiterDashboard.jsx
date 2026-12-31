@@ -100,6 +100,20 @@ export default function RecruiterDashboard() {
     }
   };
 
+  const scheduleInterview = async (event, applicationId) => {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const payload = { scheduledAt: form.scheduledAt.value, mode: form.mode.value, meetingLink: form.meetingLink.value, notes: form.notes.value };
+    try {
+      const response = await api.patch("/api/recruiter/applications/" + applicationId + "/interview", payload);
+      setApplicants((current) => current.map((item) => item._id === applicationId ? response.data.application : item));
+      toast.success("Interview scheduled and candidate notified.");
+      await loadDashboard();
+    } catch (error) {
+      toast.error(error.response?.data?.error || "Unable to schedule interview.");
+    }
+  };
+
   const updateApplicationStage = async (applicationId, status) => {
     try {
       await api.patch(`/api/recruiter/applications/${applicationId}/status`, { status });
@@ -183,6 +197,8 @@ export default function RecruiterDashboard() {
             {applicants.map((applicant) => <article key={applicant._id}>
               <div><strong>{applicant.user?.name || "Applicant"}</strong><p>{applicant.user?.email || "No email"} · {applicant.user?.phoneNumber || "No phone"}</p><small>Applied {new Date(applicant.createAt).toLocaleDateString()}</small></div>
               <label>Stage<select value={applicant.status} onChange={(event) => updateApplicationStage(applicant._id, event.target.value)}><option value="pending">Pending</option>{stages.map((stage) => <option key={stage} value={stage}>{stage.replace("_", " ")}</option>)}</select></label>
+              <details><summary>Schedule / update interview</summary><form className="recruiter-form interview-form" onSubmit={(event) => scheduleInterview(event, applicant._id)}><label>Date and time<input name="scheduledAt" type="datetime-local" defaultValue={applicant.interview?.scheduledAt ? new Date(applicant.interview.scheduledAt).toISOString().slice(0, 16) : ""} required /></label><label>Interview mode<select name="mode" defaultValue={applicant.interview?.mode || "online"}><option value="online">Online</option><option value="onsite">On-site</option></select></label><label>Meeting link<input name="meetingLink" type="url" defaultValue={applicant.interview?.meetingLink || ""} placeholder="https://..." /></label><label>Candidate instructions<textarea name="notes" rows="2" defaultValue={applicant.interview?.notes || ""} /></label><button className="recruiter-primary" type="submit">Save interview schedule</button></form></details>
+              {applicant.interview?.scheduledAt && <p className="interview-summary">Interview: {new Date(applicant.interview.scheduledAt).toLocaleString()} · {applicant.interview.mode}</p>}
               <details><summary>Cover letter</summary><p>{applicant.coverLetter}</p></details>
             </article>)}
           </div>}
