@@ -62,7 +62,7 @@ function Profile() {
 
   const handlePhoneUpdate = async () => {
     const cleanPhone = phoneNumber.trim();
-    if (!/^[6-9]\\d{9}$/.test(cleanPhone)) {
+    if (!/^[6-9]\d{9}$/.test(cleanPhone)) {
       toast.error("Enter a valid 10-digit Indian mobile number.");
       return;
     }
