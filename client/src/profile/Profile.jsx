@@ -5,7 +5,6 @@ import { selectUser, login } from "../Feature/Userslice";
 import { Link } from "react-router-dom";
 import { toast } from "react-toastify";
 import api from "../api";
-import { uploadResumePdf } from "../utils/resumeUpload";
 
 function Profile() {
   const user = useSelector(selectUser);
@@ -15,7 +14,6 @@ function Profile() {
   const [phoneNumber, setPhoneNumber] = useState("");
   const [resumeUrl, setResumeUrl] = useState("");
   const [resumeName, setResumeName] = useState("");
-  const [resumeFile, setResumeFile] = useState(null);
   const [profileSaving, setProfileSaving] = useState(false);
   const [skills, setSkills] = useState("");
   const [education, setEducation] = useState("");
@@ -83,22 +81,19 @@ function Profile() {
   const handleCareerProfileSave = async () => {
     try {
       setProfileSaving(true);
-      let nextResumeUrl = resumeUrl;
-      let nextResumeName = resumeName;
-      if (resumeFile) {
-        const uploaded = await uploadResumePdf(resumeFile, user.uid);
-        nextResumeUrl = uploaded.url;
-        nextResumeName = uploaded.name;
+      const cleanResumeUrl = resumeUrl.trim();
+      if (cleanResumeUrl && !/^https?:\/\//i.test(cleanResumeUrl)) {
+        toast.error("Enter a valid Google Drive sharing URL.");
+        return;
       }
       const response = await api.put("/api/profile/me", {
-        resumeUrl: nextResumeUrl,
-        resumeName: nextResumeName,
+        resumeUrl: cleanResumeUrl,
+        resumeName: cleanResumeUrl ? (resumeName.trim() || "Google Drive resume") : "",
         skills: skills.split(",").map((skill) => skill.trim()).filter(Boolean),
         education: education.trim(),
       });
       setResumeUrl(response.data.profile.resumeUrl || "");
       setResumeName(response.data.profile.resumeName || "");
-      setResumeFile(null);
       toast.success("Career profile and resume saved successfully!");
     } catch (error) {
       toast.error(error.message || error.response?.data?.error || "Unable to save your resume.");
@@ -191,16 +186,17 @@ function Profile() {
 
           <section className="mt-6 border-t pt-5">
             <h3 className="text-lg font-bold text-gray-800">Career profile & resume</h3>
-            <p className="text-sm text-gray-500 mb-3">Upload your resume as a PDF (maximum 5 MB). Recruiters can view or download it from your applications.</p>
-            {resumeUrl && !resumeFile && <p className="text-sm text-green-700 mb-2">Current resume: <a href={resumeUrl} target="_blank" rel="noreferrer" className="underline">{resumeName || "View uploaded PDF"}</a></p>}
-            <label className="block text-sm font-bold mb-1" htmlFor="resumeFile">Upload resume (PDF only)</label>
-            <input id="resumeFile" type="file" accept="application/pdf,.pdf" className="w-full border rounded-lg p-2 mb-2" onChange={(e) => setResumeFile(e.target.files?.[0] || null)} />
-            {resumeFile && <p className="text-sm text-blue-700 mb-3">Selected: {resumeFile.name}</p>}
+            <p className="text-sm text-gray-500 mb-3">Paste a Google Drive sharing link to your PDF resume. Set access to "Anyone with the link – Viewer".</p>
+            {resumeUrl && <p className="text-sm text-green-700 mb-2">Saved resume: <a href={resumeUrl} target="_blank" rel="noreferrer" className="underline">{resumeName || "Open resume"}</a></p>}
+            <label className="block text-sm font-bold mb-1" htmlFor="resumeUrl">Google Drive resume link</label>
+            <input id="resumeUrl" type="url" value={resumeUrl} onChange={(e) => setResumeUrl(e.target.value)} placeholder="https://drive.google.com/file/d/..." className="w-full border rounded-lg p-2 mb-2" />
+            <label className="block text-sm font-bold mb-1" htmlFor="resumeName">Resume file name (optional)</label>
+            <input id="resumeName" value={resumeName} onChange={(e) => setResumeName(e.target.value)} placeholder="My_Resume.pdf" className="w-full border rounded-lg p-2 mb-2" />
             <label className="block text-sm font-bold mb-1" htmlFor="profileSkills">Skills (comma separated)</label>
             <input id="profileSkills" className="w-full border rounded-lg p-2 mb-3" value={skills} onChange={(e) => setSkills(e.target.value)} placeholder="React, Node.js, MongoDB" />
             <label className="block text-sm font-bold mb-1" htmlFor="profileEducation">Education</label>
             <textarea id="profileEducation" className="w-full border rounded-lg p-2 mb-3" rows="2" value={education} onChange={(e) => setEducation(e.target.value)} placeholder="Degree, college, graduation year" />
-            <button type="button" onClick={handleCareerProfileSave} disabled={loading || profileSaving} className="bg-blue-600 text-white font-bold py-2 px-5 rounded hover:bg-blue-700 disabled:opacity-50">{profileSaving ? "Saving..." : "Save career profile & resume"}</button>
+            <button type="button" onClick={handleCareerProfileSave} disabled={loading || profileSaving} className="bg-blue-600 text-white font-bold py-2 px-5 rounded hover:bg-blue-700 disabled:opacity-50">{profileSaving ? "Saving..." : "Save career profile & Drive link"}</button>
           </section>
 
           <div className="profile-action-row">
