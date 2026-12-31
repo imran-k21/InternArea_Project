@@ -21,6 +21,15 @@ const applicationSchema = new mongoose.Schema({
     meetingLink: { type: String, default: "" },
     notes: { type: String, default: "" },
   },
+  candidateDetails: {
+    availability: { type: String, default: "" },
+    noticePeriod: { type: String, default: "" },
+    resumeUrl: { type: String, default: "" },
+    resumeName: { type: String, default: "" },
+    skills: { type: [String], default: [] },
+    education: { type: String, default: "" },
+  },
+  stageDetails: { type: mongoose.Schema.Types.Mixed, default: {} },
 });
 
 module.exports = mongoose.models.Application || mongoose.model("Application", applicationSchema);
