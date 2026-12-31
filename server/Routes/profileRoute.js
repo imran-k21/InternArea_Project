@@ -39,9 +39,9 @@ router.put("/me", requireUser, async (req, res) => {
   try {
     const hasPhoneNumber = Object.prototype.hasOwnProperty.call(req.body || {}, "phoneNumber");
     const rawPhone = String(req.body?.phoneNumber || "").trim();
-    const digits = rawPhone.replace(/[\\s()-]/g, "");
+    const digits = rawPhone.replace(/[\s()-]/g, "");
 
-    if (hasPhoneNumber && digits && !/^(?:\\+91)?[6-9]\\d{9}$/.test(digits)) {
+    if (hasPhoneNumber && digits && !/^(?:\+91)?[6-9]\d{9}$/.test(digits)) {
       return res.status(400).json({ error: "Enter a valid 10-digit Indian mobile number." });
     }
     const phoneNumber = !digits ? "" : (digits.startsWith("+91") ? digits : `+91${digits}`);
