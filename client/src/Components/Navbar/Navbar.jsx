@@ -326,9 +326,9 @@ function Navbar() {
         </>
     ):(
         <>
-            <div className="hire">
+            <Link className="hire" to={"/recruiter/register"}>
 Hire Talent
-    </div>
+    </Link>
 
     <div className="admin">
      <Link to={"/adminLogin"}><button>Admin</button></Link>
