@@ -40,16 +40,11 @@ router.put("/me", requireUser, async (req, res) => {
     const rawPhone = String(req.body?.phoneNumber || "").trim();
     const digits = rawPhone.replace(/[\s()-]/g, "");
 
-    // Accept an Indian 10-digit number or a number with +91 prefix
-    if (!/^(?:\+91)?[6-9]\d{9}$/.test(digits)) {
-      return res.status(400).json({
-        error: "Enter a valid 10-digit Indian mobile number.",
-      });
+    // Phone is optional when the user is only updating resume/profile details.
+    if (digits && !/^(?:\+91)?[6-9]\d{9}$/.test(digits)) {
+      return res.status(400).json({ error: "Enter a valid 10-digit Indian mobile number." });
     }
-
-    const phoneNumber = digits.startsWith("+91")
-      ? digits
-      : `+91${digits}`;
+    const phoneNumber = !digits ? "" : (digits.startsWith("+91") ? digits : `+91${digits}`);
 
     const profile = await UserProfile.findOneAndUpdate(
       { uid: req.user.uid },
