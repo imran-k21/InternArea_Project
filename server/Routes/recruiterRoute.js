@@ -6,6 +6,7 @@ const Recruiter = require("../Model/Recruiter");
 const Job = require("../Model/Jobs");
 const Internship = require("../Model/Internship");
 const Application = require("../Model/Application");
+const UserProfile = require("../Model/UserProfile");
 const { createUserNotification } = require("../Services/notificationService");
 const { sendApplicationStatusEmail } = require("../Services/emailService");
 const { requireUser, requireAdmin, requireRecruiter } = require("../Middleware/auth");
@@ -237,7 +238,21 @@ router.get("/listings/:id/applications", requireRecruiter, async (req, res) => {
     if (!job && !internship) return res.status(404).json({ error: "Opportunity not found." });
 
     const applications = await Application.find({ listingId: req.params.id }).sort({ createAt: -1 }).lean();
-    return res.status(200).json(applications);
+    const profiles = await UserProfile.find({ uid: { $in: applications.map((item) => item.userId).filter(Boolean) } }).lean();
+    const profileByUid = new Map(profiles.map((profile) => [profile.uid, profile]));
+    return res.status(200).json(applications.map((application) => {
+      const profile = profileByUid.get(application.userId);
+      return {
+        ...application,
+        candidateDetails: {
+          ...(application.candidateDetails || {}),
+          resumeUrl: application.candidateDetails?.resumeUrl || profile?.resumeUrl || "",
+          resumeName: application.candidateDetails?.resumeName || profile?.resumeName || "",
+          skills: application.candidateDetails?.skills?.length ? application.candidateDetails.skills : (profile?.skills || []),
+          education: application.candidateDetails?.education || profile?.education || "",
+        },
+      };
+    }));
   } catch (error) {
     return res.status(500).json({ error: "Unable to load applicants." });
   }
@@ -265,6 +280,9 @@ router.patch("/applications/:id/status", requireRecruiter, async (req, res) => {
 
     const previousStatus = application.status;
     application.status = status;
+    if (req.body?.stageDetails && typeof req.body.stageDetails === "object") {
+      application.stageDetails = { ...(application.stageDetails || {}), ...req.body.stageDetails };
+    }
     await application.save();
 
     if (previousStatus !== status) {
