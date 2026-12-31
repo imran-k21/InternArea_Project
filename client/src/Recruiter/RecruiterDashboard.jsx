@@ -136,7 +136,7 @@ export default function RecruiterDashboard() {
       <section className="recruiter-shell">
         <header className="recruiter-heading">
           <div><span className="recruiter-eyebrow">Recruiter workspace</span><h1>Welcome, {profile.companyName}</h1><p>Publish opportunities and manage your candidate pipeline.</p></div>
-          <button className="recruiter-primary" onClick={() => setShowForm((value) => !value)}>{showForm ? "Close form" : "＋ Post an opportunity"}</button>
+          <div className="recruiter-actions"><Link className="recruiter-secondary" to={"/companies/" + profile._id}>View public company page</Link><button className="recruiter-primary" onClick={() => { setEditingListingId(null); setListing(initialListing); setShowForm((value) => !value); }}>{showForm ? "Close form" : "＋ Post an opportunity"}</button></div>
         </header>
 
         <div className="recruiter-stats">
