@@ -249,6 +249,7 @@ function Sidebar() {
             <Link to="/internships">Internships</Link>
             <Link to="/jobs">Jobs</Link>
             <Link to="/">Home</Link>
+            <Link to="/recruiter/login" onClick={closeSidebar}>Recruiter portal</Link>
             <Link to="/adminLogin">Admin Login</Link>
           </nav>
 
@@ -261,11 +262,11 @@ function Sidebar() {
           ) : (
             <div className="sidebar-card sidebar-actions">
               <Link to={"/register"}>Register as Student</Link>
-              <Link to={"/register"}>Register as Employer</Link>
+              <Link to="/recruiter/register" onClick={closeSidebar}>Register your company</Link>
             </div>
           )}
 
-          <p className='sidebar-hire-text'>Hire Talent</p>
+          <Link className="sidebar-hire-text" to="/recruiter/login" onClick={closeSidebar}>Hire Talent · Recruiter portal</Link>
         </div>
       </div>
     </>
