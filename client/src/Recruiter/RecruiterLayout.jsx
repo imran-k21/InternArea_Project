@@ -1,11 +1,14 @@
 import React from "react";
 import { Link, NavLink, Outlet, useNavigate } from "react-router-dom";
 import { signOut } from "firebase/auth";
+import { useSelector } from "react-redux";
+import { selectUser } from "../Feature/Userslice";
 import { auth } from "../firebase/firebase";
 import "./recruiter.css";
 
 export default function RecruiterLayout() {
   const navigate = useNavigate();
+  const user = useSelector(selectUser);
   const logout = async () => {
     try {
       await signOut(auth);
@@ -23,7 +26,7 @@ export default function RecruiterLayout() {
           <NavLink to="/recruiter/dashboard">Dashboard</NavLink>
           <NavLink to="/recruiter/register">Company registration</NavLink>
         </nav>
-        <button type="button" className="recruiter-top-login" onClick={logout}>Sign out</button>
+        {user ? <button type="button" className="recruiter-top-login" onClick={logout}>Sign out</button> : <Link className="recruiter-top-login" to="/login">Candidate login</Link>}
       </header>
       <main className="recruiter-portal-content"><Outlet /></main>
       <footer className="recruiter-portal-footer"><span>InternArea Recruiter Portal</span><Link to="/">Back to candidate portal</Link></footer>
