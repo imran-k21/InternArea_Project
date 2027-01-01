@@ -3,3 +3,41 @@
 .recruiter-stats{grid-template-columns:repeat(3,minmax(0,1fr))}.interview-form{margin:.8rem 0;padding:.8rem;border:1px solid #e8e5f2;border-radius:12px}.interview-summary{font-size:.85rem;font-weight:700;color:#4b3295!important}.company-description{white-space:pre-wrap;margin-top:1rem!important;line-height:1.7}@media(max-width:700px){.recruiter-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
 
 .candidate-summary{min-width:260px!important}.candidate-resume-link{display:inline-flex;margin-top:.45rem;color:#5b35b5;font-size:.85rem;font-weight:800;text-decoration:underline}.candidate-summary p{margin:.35rem 0!important;line-height:1.45}.interview-form{background:#faf9ff}.recruiter-applicants details[open]>summary{margin-bottom:.6rem}
+
+
+/* Standalone recruiter portal shell */
+.recruiter-app-shell{min-height:100vh;background:#f7f6fc}
+.recruiter-portal{min-height:100vh;display:flex;flex-direction:column;background:linear-gradient(145deg,#f8f7ff 0%,#f5f8ff 100%)}
+.recruiter-topbar{position:sticky;top:0;z-index:150;min-height:76px;padding:.8rem clamp(1rem,4vw,3.5rem);display:flex;align-items:center;justify-content:space-between;gap:1rem;background:rgba(255,255,255,.96);border-bottom:1px solid #e8e3f7;box-shadow:0 5px 20px rgba(55,48,120,.06)}
+.recruiter-brand{display:flex;align-items:center;gap:.7rem;color:#211b52;font-size:1.08rem;font-weight:900;text-decoration:none;white-space:nowrap}
+.recruiter-brand-mark{width:40px;height:40px;display:grid;place-items:center;border-radius:12px;background:linear-gradient(135deg,#6544c4,#0ea5e9);color:white;font-size:.9rem}
+.recruiter-brand small{display:block;color:#7867b5;font-size:.58rem;letter-spacing:.16em}
+.recruiter-top-links{display:flex;align-items:center;gap:.45rem}
+.recruiter-top-links a{padding:.65rem .9rem;border-radius:9px;color:#554b79;font-size:.88rem;font-weight:750;text-decoration:none}
+.recruiter-top-links a.active,.recruiter-top-links a:hover{background:#f0ecff;color:#5434a5}
+.recruiter-top-login{padding:.6rem .95rem;border:1px solid #ded7f1;border-radius:10px;background:#fff;color:#554b79;font-weight:750}
+.recruiter-portal-content{width:100%;flex:1}
+.recruiter-portal-footer{display:flex;justify-content:space-between;gap:1rem;padding:1.1rem clamp(1rem,4vw,3.5rem);border-top:1px solid #e8e3f7;background:#fff;color:#817a99;font-size:.78rem}
+.recruiter-portal-footer a{color:#6544c4;font-weight:750}
+.recruiter-auth-page{display:grid;place-items:center;min-height:calc(100vh - 132px);padding:2rem 1rem}
+.recruiter-auth-card{width:min(100%,480px);padding:clamp(1.25rem,4vw,2.2rem)}
+.recruiter-auth-card h1{margin:.25rem 0 .5rem}
+.recruiter-google-button{width:100%;display:flex;justify-content:center;align-items:center;gap:.75rem;margin-top:1.5rem;padding:.8rem;border:1px solid #e1ddec;border-radius:11px;background:#fff;color:#3d3659;font-weight:800}
+.recruiter-google-button span{font-size:1.2rem;font-weight:900;color:#4285f4}
+.recruiter-auth-divider{display:flex;align-items:center;gap:.8rem;margin:1.1rem 0;color:#9992aa;font-size:.72rem;text-transform:uppercase;letter-spacing:.07em}
+.recruiter-auth-divider:before,.recruiter-auth-divider:after{content:"";height:1px;flex:1;background:#e8e3f0}
+.recruiter-forgot{justify-self:end;border:0;background:transparent;color:#6544c4;font-size:.78rem;font-weight:750}
+.recruiter-full-button{width:100%;margin-top:.4rem}
+.recruiter-auth-switch{text-align:center;margin:1.1rem 0 0!important;font-size:.85rem;color:#6b647d!important}
+.recruiter-auth-switch a{color:#6544c4;font-weight:800}
+.recruiter-candidate-switch{margin-top:.55rem!important}
+@media(max-width:640px){
+ .recruiter-topbar{min-height:64px;padding:.65rem .85rem;gap:.5rem}
+ .recruiter-brand{font-size:.92rem;gap:.45rem}
+ .recruiter-brand-mark{width:35px;height:35px}
+ .recruiter-top-links{gap:.1rem}
+ .recruiter-top-links a{padding:.55rem .45rem;font-size:.72rem}
+ .recruiter-top-login{padding:.5rem .6rem;font-size:.72rem}
+ .recruiter-portal-footer{flex-direction:column;align-items:center;text-align:center}
+ .recruiter-auth-page{min-height:calc(100vh - 125px);padding:1rem .65rem}
+}
