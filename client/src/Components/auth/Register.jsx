@@ -1,9 +1,10 @@
 import React, { useState } from 'react'
 import { useDispatch } from 'react-redux'
 import { login } from '../../Feature/Userslice'
-import { signInWithPopup, signInWithRedirect, createUserWithEmailAndPassword, signInWithEmailAndPassword, updateProfile, sendPasswordResetEmail } from 'firebase/auth'
+import { createUserWithEmailAndPassword, signInWithEmailAndPassword, updateProfile, sendPasswordResetEmail } from 'firebase/auth'
 import './register.css'
-import { auth, provider } from "../../firebase/firebase"
+import { auth } from "../../firebase/firebase"
+import { signInWithGoogle } from "../../firebase/googleSignIn"
 import { useNavigate } from 'react-router-dom'
 import { toast } from 'react-toastify'
 import api from "../../api";
@@ -19,22 +20,12 @@ function Register() {
   const dispatch = useDispatch()
   const handleSingin = async () => {
     try {
-      await signInWithPopup(auth, provider);
+      await signInWithGoogle();
+      if (window.location.pathname !== "/register") return;
       toast.success("Login successful");
       navigate("/");
     } catch (error) {
-      // Some browsers block OAuth popups. Fall back to a full-page redirect.
-      if (error.code === "auth/popup-blocked") {
-        try {
-          await signInWithRedirect(auth, provider);
-          return;
-        } catch (redirectError) {
-          console.error("Google redirect sign-in failed:", redirectError);
-          toast.error(redirectError.message || "Google sign-in failed");
-          return;
-        }
-      }
-
+      console.error("Google sign-in failed:", error);
       toast.error(error.message || "Google sign-in failed");
     }
   };
