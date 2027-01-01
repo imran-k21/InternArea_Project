@@ -1,8 +1,9 @@
 import React, { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { sendPasswordResetEmail, signInWithEmailAndPassword, signInWithPopup, signInWithRedirect } from "firebase/auth";
+import { sendPasswordResetEmail, signInWithEmailAndPassword } from "firebase/auth";
 import { toast } from "react-toastify";
-import { auth, provider } from "../firebase/firebase";
+import { auth } from "../firebase/firebase";
+import { signInWithGoogle } from "../firebase/googleSignIn";
 import "./recruiter.css";
 
 export default function RecruiterLogin() {
@@ -33,19 +34,12 @@ export default function RecruiterLogin() {
   const loginWithGoogle = async () => {
     try {
       setBusy(true);
-      await signInWithPopup(auth, provider);
+      await signInWithGoogle();
+      if (window.location.pathname !== "/recruiter/login" && !window.location.pathname.startsWith("/recruiter")) return;
       finishLogin();
     } catch (error) {
-      if (error.code === "auth/popup-blocked" || error.code === "auth/operation-not-supported-in-this-environment") {
-        try {
-          await signInWithRedirect(auth, provider);
-          return;
-        } catch (redirectError) {
-          toast.error(redirectError.message || "Google sign-in failed.");
-        }
-      } else {
-        toast.error(error.message || "Google sign-in failed.");
-      }
+      console.error("Recruiter Google sign-in failed:", error);
+      toast.error(error.message || "Google sign-in failed.");
     } finally {
       setBusy(false);
     }
