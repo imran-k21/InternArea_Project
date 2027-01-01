@@ -1,8 +1,9 @@
 import React, { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { sendPasswordResetEmail, signInWithEmailAndPassword, signInWithPopup, signInWithRedirect } from "firebase/auth";
+import { sendPasswordResetEmail, signInWithEmailAndPassword } from "firebase/auth";
 import { toast } from "react-toastify";
-import { auth, provider } from "../../firebase/firebase";
+import { auth } from "../../firebase/firebase";
+import { signInWithGoogle } from "../../firebase/googleSignIn";
 import "./register.css";
 
 function Login() {
@@ -27,19 +28,13 @@ function Login() {
 
   const handleGoogleLogin = async () => {
     try {
-      await signInWithPopup(auth, provider);
+      await signInWithGoogle();
+      // Redirect sign-in completes in App.js; native and popup sign-in complete here.
+      if (window.location.pathname !== "/login") return;
       toast.success("Login successful");
       navigate("/");
     } catch (error) {
-      if (error.code === "auth/popup-blocked") {
-        try {
-          await signInWithRedirect(auth, provider);
-          return;
-        } catch (redirectError) {
-          toast.error(redirectError.message || "Google sign-in failed");
-          return;
-        }
-      }
+      console.error("Google sign-in failed:", error);
       toast.error(error.message || "Google sign-in failed");
     }
   };
