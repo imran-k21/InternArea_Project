@@ -26,7 +26,7 @@ export default function RecruiterRegister() {
     event.preventDefault();
     if (!user?.uid) {
       toast.info("Please log in with your student account first.");
-      navigate("/register");
+      navigate("/recruiter/login");
       return;
     }
     if (!form.name.trim() || !form.companyName.trim()) {
@@ -52,7 +52,7 @@ export default function RecruiterRegister() {
           <span className="recruiter-eyebrow">Recruiter workspace</span>
           <h1>Sign in to register your company</h1>
           <p>Use your InternArea account first. You can then submit your company details for verification.</p>
-          <Link className="recruiter-primary-link" to="/register">Login or create an account</Link>
+          <Link className="recruiter-primary-link" to="/recruiter/login">Recruiter sign in</Link>
         </section>
       </main>
     );
@@ -75,6 +75,7 @@ export default function RecruiterRegister() {
           <label>Company location<input name="location" value={form.location} onChange={update} placeholder="City, State" /></label>
           <label>About the company<textarea name="description" rows="4" value={form.description} onChange={update} placeholder="Briefly describe your company and what it does." /></label>
           <button className="recruiter-primary" disabled={saving}>{saving ? "Submitting..." : "Submit for verification"}</button>
+        <p className="recruiter-auth-switch">Already registered? <Link to="/recruiter/login">Sign in to your recruiter account</Link></p>
         </form>
       </section>
     </main>
