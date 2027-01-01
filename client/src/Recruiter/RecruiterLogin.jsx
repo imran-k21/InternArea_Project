@@ -34,8 +34,8 @@ export default function RecruiterLogin() {
   const loginWithGoogle = async () => {
     try {
       setBusy(true);
-      await signInWithGoogle();
-      if (window.location.pathname !== "/recruiter/login" && !window.location.pathname.startsWith("/recruiter")) return;
+      const result = await signInWithGoogle();
+      if (!result) return;
       finishLogin();
     } catch (error) {
       console.error("Recruiter Google sign-in failed:", error);
