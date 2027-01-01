@@ -20,8 +20,8 @@ function Register() {
   const dispatch = useDispatch()
   const handleSingin = async () => {
     try {
-      await signInWithGoogle();
-      if (window.location.pathname !== "/register") return;
+      const result = await signInWithGoogle();
+      if (!result) return;
       toast.success("Login successful");
       navigate("/");
     } catch (error) {
