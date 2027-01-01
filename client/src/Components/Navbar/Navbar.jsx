@@ -227,7 +227,7 @@ function Navbar() {
 
             <Link to={"/internships"}><p id="int" className="">InternShips</p></Link>
             <Link to={"/jobs"}><p>Jobs</p></Link>
-            <Link to={"/recruiter/dashboard"}><p>For Recruiters</p></Link>
+            <Link to={"/recruiter/login"}><p>For Recruiters</p></Link>
           </div>
           <div className="search">
             <button
