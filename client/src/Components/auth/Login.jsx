@@ -28,9 +28,9 @@ function Login() {
 
   const handleGoogleLogin = async () => {
     try {
-      await signInWithGoogle();
-      // Redirect sign-in completes in App.js; native and popup sign-in complete here.
-      if (window.location.pathname !== "/login") return;
+      const result = await signInWithGoogle();
+      // A null result means the browser is navigating to Google's redirect flow.
+      if (!result) return;
       toast.success("Login successful");
       navigate("/");
     } catch (error) {
